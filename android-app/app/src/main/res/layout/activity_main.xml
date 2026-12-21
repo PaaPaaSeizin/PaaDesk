@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rootLayout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000">
+
+    <androidx.viewpager2.widget.ViewPager2
+        android:id="@+id/viewPager"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <View
+        android:id="@+id/vignetteOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/pageNameText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="10dp"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="4dp"
+        android:background="#55000000"
+        android:textColor="#FFFFFF"
+        android:textSize="13sp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/statusPill"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_margin="10dp"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="3dp"
+        android:background="#55000000"
+        android:textColor="#FFFFFF"
+        android:textSize="11sp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/clockOverlay"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="10dp"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="3dp"
+        android:background="#55000000"
+        android:textColor="#FFFFFF"
+        android:textSize="14sp"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/pageIndicator"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="10dp"
+        android:orientation="horizontal" />
+
+    <TextView
+        android:id="@+id/debugText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_margin="6dp"
+        android:padding="6dp"
+        android:background="#88000000"
+        android:textColor="#88FFFFFF"
+        android:textSize="10sp"
+        android:visibility="gone"
+        android:text="PaaDesk: 起動中" />
+
+    <!-- ★ 接続状態ドット（緑=接続中 / 赤=切断） -->
+    <View
+        android:id="@+id/statusDot"
+        android:layout_width="12dp"
+        android:layout_height="12dp"
+        android:layout_gravity="top|start"
+        android:layout_margin="14dp"
+        android:background="@drawable/status_dot_off" />
+
+    <ImageButton
+        android:id="@+id/btnTouchpad"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="6dp"
+        android:layout_marginEnd="56dp"
+        android:background="#55000000"
+        android:src="@drawable/ic_touchpad"
+        android:contentDescription="タッチパッド"
+        android:alpha="0.5" />
+
+    <ImageButton
+        android:id="@+id/btnSettings"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_gravity="top|end"
+        android:layout_margin="6dp"
+        android:background="#55000000"
+        android:src="@android:drawable/ic_menu_preferences"
+        android:contentDescription="設定"
+        android:alpha="0.5" />
+
+    <FrameLayout
+        android:id="@+id/blackoutOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#000000"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone" />
+
+
+    <!-- ★ 仮想Precision Touchpadモード -->
+    <LinearLayout
+        android:id="@+id/touchpadOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:background="#101216"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp">
+
+            <TextView
+                android:id="@+id/touchpadStatus"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="タッチパッド起動中…（PCでUACを許可）"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp" />
+
+            <ImageButton
+                android:id="@+id/btnTouchpadClose"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="#22FFFFFF"
+                android:src="@drawable/ic_close"
+                android:contentDescription="閉じる" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/touchpadPad"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginHorizontal="14dp"
+            android:background="#1B1F27">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:text="1本指 移動 / タップ クリック&#10;2本指 スクロール・右クリック&#10;3・4本指 Windowsジェスチャ"
+                android:textColor="#55FFFFFF"
+                android:textSize="14sp" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/touchpadButtonBar"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:layout_margin="14dp"
+            android:background="#232833"
+            android:gravity="center"
+            android:text="クリック（押しっぱなしでドラッグ）"
+            android:textColor="#AAFFFFFF"
+            android:textSize="13sp" />
+    </LinearLayout>
+</FrameLayout>

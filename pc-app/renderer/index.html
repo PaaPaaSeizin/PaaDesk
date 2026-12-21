@@ -1,0 +1,3460 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>PaaDesk 設定</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    font-family: 'Segoe UI', 'Meiryo', sans-serif;
+    background: #1a1a1a; color: #e0e0e0;
+    height: 100vh; overflow: hidden;
+}
+.app-container { display: grid; grid-template-columns: 240px 1fr 340px; height: 100vh; }
+
+.sidebar { background: #111; padding: 16px; border-right: 1px solid #333; display: flex; flex-direction: column; overflow-y: auto; }
+.logo { font-size: 22px; font-weight: bold; color: #7c9cff; margin-bottom: 20px; text-align: center; letter-spacing: 1px; }
+.page-list h3, .settings-panel h3 { font-size: 11px; text-transform: uppercase; color: #888; margin-bottom: 8px; letter-spacing: 1px; }
+#pageList { list-style: none; margin-bottom: 12px; }
+#pageList li {
+    padding: 8px 12px; border-radius: 6px; cursor: pointer; margin-bottom: 4px;
+    display: flex; justify-content: space-between; align-items: center; font-size: 14px;
+}
+#pageList li:hover { background: #222; }
+#pageList li.active { background: #2a3a5a; color: #fff; }
+#pageList li .del-page { opacity: 0; font-size: 12px; color: #f77; padding: 2px 6px; border-radius: 4px; }
+#pageList li:hover .del-page { opacity: 1; }
+#pageList li .del-page:hover { background: #522; }
+#addPageBtn { background: #333; color: #ccc; border: 1px dashed #555; padding: 8px; border-radius: 6px; cursor: pointer; width: 100%; font-size: 13px; }
+#addPageBtn:hover { background: #444; }
+.settings-panel { margin-top: auto; padding-top: 16px; border-top: 1px solid #333; }
+.settings-panel .switch { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; margin-bottom: 8px; }
+.settings-panel button { width: 100%; margin-top: 6px; background: #333; color: #ccc; border: 1px solid #555; padding: 8px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+.settings-panel button:hover { background: #444; }
+.settings-panel button.reset { background: #522; border-color: #a33; color: #fcc; }
+.settings-panel button.reset:hover { background: #733; }
+.settings-panel .path-info { font-size: 10px; color: #666; word-break: break-all; margin-top: 8px; line-height: 1.4; }
+
+.grid-area { display: flex; flex-direction: column; padding: 16px; overflow: hidden; }
+.toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+.toolbar h2 { font-size: 20px; }
+.toolbar-controls { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.toolbar-controls .slider-group { display: flex; align-items: center; gap: 8px; }
+.toolbar-controls label { font-size: 12px; color: #aaa; }
+.toolbar-controls input[type="range"] { width: 100px; }
+.toolbar-controls .size-val { font-size: 13px; color: #7c9cff; font-weight: bold; min-width: 55px; display: inline-block; }
+.primary { background: #4a6cf7; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px; }
+.primary:hover { background: #5b7cff; }
+.danger { background: #a33; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px; width: 100%; }
+.danger:hover { background: #c44; }
+.small { padding: 6px 10px; font-size: 12px; }
+
+.grid-container {
+    display: grid; gap: 10px; flex-grow: 1; align-content: flex-start;
+    overflow-y: auto;
+    padding: 8px;
+    grid-auto-rows: minmax(60px, 1fr);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    border-radius: 12px;
+    background-color: #111;
+}
+.grid-btn {
+    border-radius: 14px;
+    background: linear-gradient(180deg, #33ffffff, #0affffff);
+    border: 1px solid #44ffffff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; user-select: none; color: #fff;
+    position: relative; transition: all 0.15s;
+    padding: 4px;
+    overflow: hidden;
+    aspect-ratio: 1;
+}
+.grid-btn:hover { border-color: #7c9cff; box-shadow: 0 0 12px rgba(124, 156, 255, 0.3); }
+.grid-btn.selected { border-color: #7c9cff; box-shadow: 0 0 16px rgba(124, 156, 255, 0.6); }
+.grid-btn.empty { background: #1a1a1a88; border: 1px dashed #3a3a3a; }
+.grid-btn.empty:hover { background: #242424aa; border-color: #666; }
+.grid-btn.dragging { opacity: 0.4; }
+.grid-btn.drag-over { border-color: #7c9cff; background: #2a3a5a; box-shadow: 0 0 20px rgba(124, 156, 255, 0.7); }
+.grid-btn .btn-icon-wrapper {
+    flex: 1; width: 100%; display: flex; align-items: center; justify-content: center;
+    overflow: hidden; position: relative; pointer-events: none;
+}
+.grid-btn .btn-icon-wrapper img {
+    max-width: 100%; max-height: 100%;
+    object-fit: contain; pointer-events: none;
+    transition: transform 0.15s;
+}
+.grid-btn span.label {
+    font-size: 10px; text-align: center; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap; width: 100%;
+    pointer-events: none; padding: 0 2px;
+}
+.grid-btn .empty-icon { font-size: 22px; color: #444; }
+
+.inspector { background: #111; padding: 16px; border-left: 1px solid #333; overflow-y: auto; }
+.inspector h3 { font-size: 11px; text-transform: uppercase; color: #888; margin-bottom: 12px; letter-spacing: 1px; }
+.form-group { margin-bottom: 12px; }
+.form-group label { display: block; font-size: 12px; color: #aaa; margin-bottom: 4px; }
+.form-group input, .form-group select, .form-group textarea {
+    width: 100%; padding: 8px; background: #222; border: 1px solid #444;
+    border-radius: 4px; color: #fff; font-size: 13px;
+}
+.form-group textarea { resize: vertical; min-height: 60px; font-family: monospace; }
+.form-group input[type="range"] { padding: 0; }
+.form-group input[type="color"] { padding: 2px; height: 34px; cursor: pointer; }
+.icon-drop-area {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 12px; border: 2px dashed #444; border-radius: 8px;
+    cursor: pointer; background: #1a1a1a; min-height: 90px;
+    transition: all 0.2s;
+}
+.icon-drop-area:hover { border-color: #7c9cff; background: #1e1e2e; }
+.icon-drop-area img { max-width: 56px; max-height: 56px; margin-bottom: 6px; display: none; }
+.icon-drop-area span { font-size: 11px; color: #888; }
+.placeholder { color: #666; font-size: 13px; text-align: center; margin-top: 40px; }
+.slider-row { display: flex; align-items: center; gap: 8px; }
+.slider-row input[type="range"] { flex: 1; }
+.slider-row .val { font-size: 11px; color: #7c9cff; min-width: 44px; text-align: right; }
+
+/* ★ 情報タイル */
+.grid-btn.info-tile {
+    /* 背景・枠は applyButtonBgStyle（通常タイルと共通）が inline で付ける。
+       ここで固定すると bgAlpha=0%・枠色・枠太さ0 がプレビューに効かない。 */
+    cursor: default;
+}
+.grid-btn.info-tile:hover {
+    box-shadow: 0 0 8px rgba(124, 156, 255, 0.2);
+}
+.grid-btn.info-tile .info-value {
+    /* font-size は JS から inline で指定 */
+    font-weight: bold;
+    color: #7c9cff;
+    line-height: 1.2;
+    text-align: center;
+    width: 100%;
+}
+.grid-btn.info-tile .info-unit {
+    color: #aaa;
+    margin-left: 2px;
+}
+.grid-btn.info-tile .info-label {
+    color: #888;
+    text-align: center;
+    width: 100%;
+    margin-top: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.grid-btn.info-tile .info-sub {
+    color: #666;
+    text-align: center;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.grid-btn.info-tile .info-image {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    display: block;
+}
+.grid-btn.info-tile .info-progress-track {
+    /* 太さ(progressHeight)と横幅(progressWidth)は JS が inline で指定 */
+    position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+    background: rgba(255, 255, 255, 0.15); overflow: hidden;
+}
+.grid-btn.info-tile .info-progress {
+    height: 100%; background: #7c9cff; transition: width 0.3s;
+}
+/* 歌詞は実機同様2行まで折り返す（1行省略にしない） */
+.grid-btn.info-tile .info-lyrics {
+    white-space: normal; word-break: break-all; line-height: 1.25;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; text-overflow: clip;
+}
+
+/* タイル切替スイッチ */
+.tile-switch {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: #aaa;
+}
+.tile-switch select {
+    background: #222; color: #fff; border: 1px solid #444;
+    border-radius: 4px; padding: 4px 6px; font-size: 12px;
+}
+
+.key-capture-modal {
+    position: fixed; inset: 0; background: #000a;
+    display: flex; align-items: center; justify-content: center; z-index: 9999;
+}
+.key-capture-box {
+    background: #1a1a1a; border: 2px solid #7c9cff;
+    padding: 40px; border-radius: 12px; text-align: center; min-width: 320px;
+}
+.key-capture-box #captureDisplay {
+    display: block; margin-top: 16px;
+    font-family: monospace; font-size: 24px; color: #7c9cff; min-height: 32px;
+}
+.bg-panel { padding: 8px; background: #161616; border-radius: 8px; margin-bottom: 8px; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #111; }
+::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #555; }
+
+/* ===== v0.8 案A: 真夜中の精密機器 ===== */
+:root {
+  --accent: #5b8cff; --hairline: rgba(160,190,255,.14);
+  --tile-gap: 10px; --page-padding: 12px; --tile-radius: 14px;
+  --bg-blur: 0px; --bg-dim: 0; --bg-vignette: 0;
+  --press-scale: .94; --label-weight: 600;
+  --page-bg-image: none; --bg-gradient: linear-gradient(135deg,#0b0e14,#141a26);
+  --bg-size: cover; --bg-pos: center;
+  --font-stack: 'Segoe UI','Meiryo',sans-serif;
+}
+body { background:#070a10; color:#dbe4f5; font-family:var(--font-stack); }
+.app-container { grid-template-columns: 264px 1fr 356px; }
+.sidebar,.inspector { background:linear-gradient(180deg,#0b0f17,#080b11); border-color:var(--hairline); }
+.logo {
+  font-size:24px; font-weight:800; letter-spacing:.5px; text-align:left; margin-bottom:4px;
+  background:linear-gradient(92deg,#eaf1ff 10%,var(--accent) 55%,#8fd0ff 90%);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  filter:drop-shadow(0 0 14px rgba(91,140,255,.35));
+}
+.logo-sub { font-family:Consolas,monospace; font-size:10px; letter-spacing:2.5px; color:#5f7194; margin-bottom:14px; }
+h3,.page-list h3,.settings-panel h3,.inspector h3 {
+  font-family:Consolas,monospace; font-size:10px; letter-spacing:2px; color:#7186ab;
+}
+.panel { border:1px solid var(--hairline); border-radius:12px; padding:10px; margin-bottom:12px; background:rgba(255,255,255,.018); }
+.panel h3 { margin-bottom:8px; }
+#connStatus {
+  display:flex; align-items:center; gap:7px; font-size:12px; padding:7px 10px;
+  border:1px solid var(--hairline); border-radius:999px; margin-bottom:10px; color:#93a7c9;
+  font-family:Consolas,monospace;
+}
+#connStatus .dot { width:8px; height:8px; border-radius:50%; background:#54627c; flex:none; }
+#connStatus.on { color:#bfe3ff; border-color:rgba(91,140,255,.45); box-shadow:0 0 16px rgba(91,140,255,.18) inset; }
+#connStatus.on .dot { background:#39d98a; box-shadow:0 0 9px #39d98a; }
+#saveStatus { font-family:Consolas,monospace; font-size:10px; color:#5f7194; margin:6px 2px; min-height:13px; }
+#validationInfo { font-size:11px; color:#ffca7a; margin:4px 2px; white-space:pre-line; }
+.btn-row { display:flex; gap:6px; flex-wrap:wrap; }
+.btn-row button { flex:1; }
+button,.small {
+  background:rgba(255,255,255,.04); color:#c9d7f2; border:1px solid var(--hairline);
+  padding:7px 10px; border-radius:8px; cursor:pointer; font-size:12px;
+  transition:transform .18s cubic-bezier(.34,1.56,.64,1),border-color .15s,box-shadow .15s,background .15s;
+}
+button:hover { border-color:rgba(91,140,255,.6); box-shadow:0 0 12px rgba(91,140,255,.22); }
+button:active { transform:scale(.96); }
+button:disabled { opacity:.35; cursor:default; box-shadow:none; }
+.primary { background:linear-gradient(135deg,#4a6cf7,#5b8cff); box-shadow:0 4px 18px rgba(91,140,255,.35); }
+.primary:hover { background:linear-gradient(135deg,#5b7cff,#74a2ff); }
+input[type="text"],input[type="number"],input[type="search"],select,textarea {
+  background:#0d1220 !important; border:1px solid var(--hairline) !important; color:#e6eefc !important;
+  border-radius:8px; padding:7px 9px; font-size:13px; width:100%;
+}
+input:focus,select:focus,textarea:focus { outline:none; border-color:var(--accent) !important; box-shadow:0 0 0 3px rgba(91,140,255,.18); }
+input[type="range"] { accent-color:var(--accent); }
+#pageList li { border:1px solid transparent; transition:all .15s; }
+#pageList li:hover { background:rgba(255,255,255,.04); }
+#pageList li.active { background:linear-gradient(90deg,rgba(91,140,255,.22),rgba(91,140,255,.05)); border-color:rgba(91,140,255,.4); }
+#addPageBtn { background:transparent; border:1px dashed rgba(140,170,255,.35); color:#a9bde0; }
+.grid-area { background:radial-gradient(900px 500px at 60% -10%,rgba(91,140,255,.10),transparent 60%); }
+.toolbar h2 { letter-spacing:.4px; }
+.grid-container {
+  position:relative; gap:var(--tile-gap); padding:var(--page-padding);
+  background:#0a0e16; border:1px solid var(--hairline); isolation:isolate;
+}
+.grid-container::before {
+  content:''; position:absolute; inset:0; z-index:0; border-radius:12px;
+  background-image:var(--page-bg-image),var(--bg-gradient);
+  background-size:var(--bg-size),cover; background-position:var(--bg-pos),center;
+  background-repeat:no-repeat; filter:blur(var(--bg-blur)); transform:scale(1.03);
+}
+.grid-container::after {
+  content:''; position:absolute; inset:0; z-index:0; border-radius:12px; pointer-events:none;
+  background:
+    radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,var(--bg-vignette)) 100%),
+    rgba(0,0,0,var(--bg-dim));
+}
+.grid-btn { z-index:1; border-radius:var(--tile-radius); font-family:var(--font-stack);
+  transition:transform .2s cubic-bezier(.34,1.56,.64,1),box-shadow .15s,border-color .15s,opacity .15s; }
+.grid-btn:hover { border-color:var(--accent); box-shadow:0 0 16px rgba(91,140,255,.35); transform:translateY(-1px); }
+.grid-btn.selected { border-color:var(--accent); box-shadow:0 0 0 2px rgba(91,140,255,.5),0 0 20px rgba(91,140,255,.45); }
+.grid-btn.search-dim { opacity:.18; }
+.grid-btn .badge {
+  position:absolute; top:5px; right:5px; z-index:2; background:var(--accent); color:#fff;
+  font-size:9px; font-weight:700; padding:1px 6px; border-radius:999px; pointer-events:none;
+  box-shadow:0 2px 8px rgba(0,0,0,.4);
+}
+.grid-btn span.label { font-weight:var(--label-weight); }
+#buttonGrid.press-scale .grid-btn:active { transform:scale(var(--press-scale)); }
+#buttonGrid.press-glow .grid-btn:active { box-shadow:0 0 26px var(--accent); }
+#buttonGrid.press-sink .grid-btn:active { transform:translateY(2px) scale(.98); filter:brightness(.85); }
+#pageIndicator { display:flex; gap:6px; justify-content:center; align-items:center; padding:9px 0 2px; min-height:22px; font-family:Consolas,monospace; font-size:11px; color:#7186ab; }
+#pageIndicator .ind-dot { width:7px; height:7px; border-radius:50%; background:#33415e; transition:all .25s cubic-bezier(.34,1.56,.64,1); }
+#pageIndicator .ind-dot.active { background:var(--accent); box-shadow:0 0 10px var(--accent); transform:scale(1.35); }
+#pageIndicator .ind-bar { width:130px; height:4px; border-radius:2px; background:#22304d; overflow:hidden; }
+#pageIndicator .ind-bar i { display:block; height:100%; background:var(--accent); transition:width .3s; }
+details.sec { border:1px solid var(--hairline); border-radius:10px; padding:8px 10px; margin-top:12px; background:rgba(255,255,255,.015); }
+details.sec summary { cursor:pointer; font-family:Consolas,monospace; font-size:10px; letter-spacing:2px; color:#8fa6cc; padding:2px 0 8px; }
+.swatch-row { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0; }
+.swatch { width:26px; height:26px; border-radius:8px; border:1px solid rgba(255,255,255,.25); cursor:pointer; padding:0; flex:none; }
+.swatch.grad { width:44px; }
+.theme-row { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:10px; }
+.theme-chip { height:38px; border-radius:9px; border:1px solid var(--hairline); cursor:pointer; position:relative; padding:0; overflow:hidden; }
+.theme-chip span { position:absolute; left:0; right:0; bottom:2px; font-size:9px; color:#fff; text-shadow:0 1px 3px #000; }
+.theme-chip.active { border-color:var(--accent); box-shadow:0 0 0 2px rgba(91,140,255,.5); }
+#btnWarnings { font-size:11px; color:#ffca7a; white-space:pre-line; margin-bottom:10px; }
+#testResult { font-size:11px; margin-top:6px; white-space:pre-line; }
+.appear-row { margin-bottom:9px; }
+.appear-row label { display:block; font-size:11px; color:#93a7c9; margin-bottom:3px; }
+.appear-row .slider-row .val { color:var(--accent); font-family:Consolas,monospace; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:#263453; }
+</style>
+</head>
+<body>
+<div class="app-container">
+    <aside class="sidebar">
+        <div class="logo">PaaDesk</div>
+        <div class="logo-sub">STREAM DECK EDITOR · v0.8</div>
+        <div id="connStatus"><span class="dot"></span><span id="connStatusText">接続確認中…</span></div>
+        <div class="panel">
+            <h3>ボタン検索</h3>
+            <input type="search" id="btnSearch" placeholder="ラベル・アクションで検索 (Enterで移動)">
+            <div id="searchInfo" style="font-size:11px;color:#7186ab;margin-top:4px;"></div>
+        </div>
+        <div class="panel">
+            <h3>編集</h3>
+            <div class="btn-row">
+                <button id="undoBtn" title="Ctrl+Z">↩ 元に戻す</button>
+                <button id="redoBtn" title="Ctrl+Y">↪ やり直し</button>
+            </div>
+            <div class="btn-row" style="margin-top:6px;">
+                <button id="exportBtn">エクスポート</button>
+                <button id="importBtn">インポート</button>
+            </div>
+            <div id="saveStatus"></div>
+            <div id="validationInfo"></div>
+        </div>
+        <div class="panel">
+            <h3>テンプレート追加</h3>
+            <select id="templateSelect"></select>
+            <button id="addTemplateBtn" class="primary" style="width:100%;margin-top:6px;">空きマスに追加</button>
+        </div>
+        <div class="page-list">
+            <h3>ページ</h3>
+            <ul id="pageList"></ul>
+            <button id="addPageBtn">+ ページ追加</button>
+            <div class="btn-row" style="margin-top:6px;">
+                <button id="dupPageBtn" title="現在のページを複製">複製</button>
+                <button id="pageUpBtn" title="ページを上へ">↑</button>
+                <button id="pageDownBtn" title="ページを下へ">↓</button>
+            </div>
+            <div style="font-size:10px;color:#5f7194;margin-top:4px;">ドラッグでも並び替え可 / ダブルクリックで名前変更</div>
+        </div>
+
+        <div class="panel" style="margin-top:16px;">
+            <h3>見た目（全体）</h3>
+            <div id="themeRow" class="theme-row"></div>
+            <div id="appearancePanel"></div>
+        </div>
+
+        <div class="panel">
+            <h3>スマホ側設定・天気</h3>
+            <div id="globalSettings"></div>
+        </div>
+
+        <div class="bg-panel" style="margin-top:16px;">
+            <h3 style="font-size:11px;text-transform:uppercase;color:#888;margin-bottom:8px;letter-spacing:1px;">ページ背景</h3>
+            <button id="bgImageBtn" class="small" style="width:100%;">画像を選択</button>
+            <button id="bgClearBtn" class="small" style="width:100%;margin-top:4px;">背景クリア</button>
+            <input type="file" id="bgImageInput" accept="image/*" style="display:none;">
+
+            <div class="form-group" style="margin-top:10px;">
+                <label>サイズ</label>
+                <div class="slider-row">
+                    <input type="range" id="bgScaleRange" min="20" max="300" value="100">
+                    <span class="val" id="bgScaleVal">100%</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>横位置</label>
+                <div class="slider-row">
+                    <input type="range" id="bgXRange" min="-400" max="400" value="0">
+                    <span class="val" id="bgXVal">0px</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>縦位置</label>
+                <div class="slider-row">
+                    <input type="range" id="bgYRange" min="-400" max="400" value="0">
+                    <span class="val" id="bgYVal">0px</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="settings-panel">
+            <h3>設定</h3>
+            <label class="switch">
+                <input type="checkbox" id="autoStartToggle">
+                <span>Windows起動時に自動起動</span>
+            </label>
+            <div class="form-group">
+                <label>情報の更新間隔</label>
+                <select id="refreshMsSelect" style="width:100%;padding:6px;background:#222;color:#fff;border:1px solid #444;border-radius:4px;">
+                    <option value="1000">1秒（電池消費 多）</option>
+                    <option value="2000">2秒</option>
+                    <option value="5000">5秒（省エネ）</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>OBS WebSocket URL</label>
+                <input type="text" id="obsUrlInput" placeholder="ws://localhost:4455" style="width:100%;padding:6px;background:#222;color:#fff;border:1px solid #444;border-radius:4px;">
+            </div>
+            <div class="form-group">
+                <label>OBS パスワード</label>
+                <input type="text" id="obsPasswordInput" style="width:100%;padding:6px;background:#222;color:#fff;border:1px solid #444;border-radius:4px;">
+            </div>
+            <button id="launchAppBtn">スマホアプリを起動</button>
+            <button id="resetBtn" class="reset">設定を初期化 / 再セットアップ</button>
+            <div class="path-info" id="configPathInfo"></div>
+        </div>
+    </aside>
+
+    <main class="grid-area">
+        <div class="toolbar">
+            <h2 id="pageTitle">Main</h2>
+            <div class="toolbar-controls">
+                <div class="slider-group">
+                    <label>列:</label>
+                    <input type="range" id="gridColsRange" min="2" max="8" value="5">
+                    <span class="size-val" id="gridColsVal">5列</span>
+                </div>
+                <div class="slider-group">
+                    <label>行:</label>
+                    <input type="range" id="gridRowsRange" min="1" max="10" value="6">
+                    <span class="size-val" id="gridRowsVal">6行</span>
+                </div>
+                <div class="slider-group">
+                    <label>ボタン:</label>
+                    <input type="range" id="btnSizeRange" min="40" max="140" value="90">
+                    <span class="size-val" id="btnSizeVal">90px</span>
+                </div>
+                <button id="applyLayoutBtn" class="primary">スマホに反映</button>
+            </div>
+        </div>
+        <div id="buttonGrid" class="grid-container"></div>
+        <div id="pageIndicator"></div>
+    </main>
+
+    <aside class="inspector">
+        <h3>ボタン設定</h3>
+        <div id="inspectorContent">
+            <p class="placeholder">グリッド上のボタンを選択してください。</p>
+        </div>
+        <template id="inspectorTemplate">
+            <div id="btnWarnings"></div>
+            <div class="btn-row" style="margin-bottom:12px;">
+                <button id="dupBtn" title="Ctrl+D">複製</button>
+                <button id="copyBtn" title="Ctrl+C">コピー</button>
+                <button id="pasteBtn" title="Ctrl+V">貼り付け</button>
+                <button id="testBtn">▶ テスト実行</button>
+            </div>
+            <div id="testResult"></div>
+            <!-- ★ タイル切替 -->
+            <div class="form-group">
+                <label>表示モード</label>
+                <div class="tile-switch">
+                    <select id="tileTypeSelect">
+                        <option value="button">ボタン</option>
+                        <option value="info">情報タイル</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- ▼ ボタン用 -->
+            <div id="buttonSettings">
+                <div class="form-group">
+                    <label>ラベル</label>
+                    <input type="text" id="btnLabel" placeholder="例: 録画開始">
+                </div>
+                <div class="form-group">
+                    <label>アイコン</label>
+                    <div class="icon-drop-area" id="iconDropArea">
+                        <img id="iconPreview" src="" alt="アイコン">
+                        <span>画像をドロップ or クリック</span>
+                        <input type="file" id="iconFileInput" accept="image/*" style="display:none;">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>アイコン サイズ</label>
+                    <div class="slider-row">
+                        <input type="range" id="iconScaleRange" min="20" max="300" value="100">
+                        <span class="val" id="iconScaleVal">100%</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>アイコン 横位置</label>
+                    <div class="slider-row">
+                        <input type="range" id="iconXRange" min="-100" max="100" value="0">
+                        <span class="val" id="iconXVal">0%</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>アイコン 縦位置</label>
+                    <div class="slider-row">
+                        <input type="range" id="iconYRange" min="-100" max="100" value="0">
+                        <span class="val" id="iconYVal">0%</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>ボタン背景色</label>
+                    <input type="color" id="btnBgColor" value="#000000">
+                </div>
+                <div class="form-group">
+                    <label>背景の不透明度</label>
+                    <div class="slider-row">
+                        <input type="range" id="btnBgAlpha" min="0" max="100" value="20">
+                        <span class="val" id="btnBgAlphaVal">20%</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>アクションタイプ</label>
+                    <select id="actionType">
+                        <option value="">なし</option>
+                        <option value="launch">アプリ/ファイル起動</option>
+                        <option value="keys">キー操作</option>
+                        <option value="text">テキスト入力</option>
+                        <option value="http">HTTPリクエスト</option>
+                        <option value="obs">OBS操作</option>
+                        <option value="page">ページ切替</option>
+                        <option value="macro">マクロ</option>
+                        <option value="focus">ウィンドウを前面に</option>
+                        <option value="focusOrLaunch">前面に（なければ起動）</option>
+                        <option value="volume">音量</option>
+                        <option value="media">メディア再生</option>
+                        <option value="command">コマンド実行</option>
+                        <option value="url">URLを開く</option>
+                        <option value="folder">フォルダを開く</option>
+                        <option value="clipboard">クリップボード</option>
+                        <option value="window">前面ウィンドウ操作</option>
+                        <option value="system">システム操作</option>
+                        <option value="timer">タイマー（スマホ）</option>
+                        <option value="counter">カウンター（スマホ）</option>
+                        <option value="toggle">トグル（ON/OFF交互）</option>
+                    </select>
+                </div>
+                <div id="actionParams"></div>
+            </div><!-- /#buttonSettings -->
+
+            <!-- ▼ 情報タイル用 -->
+            <div id="infoSettings" style="display:none;">
+                <div class="form-group">
+                    <label>情報ソース</label>
+                    <select id="infoSourceSelect">
+                        <option value="cpu">CPU使用率</option>
+                        <option value="cpu_temp">CPU温度</option>
+                        <option value="mem">メモリ</option>
+                        <option value="disk">ストレージ</option>
+                        <option value="net">ネットワーク</option>
+                        <option value="obs">OBS</option>
+                        <option value="web">Web監視</option>
+                        <option value="clock">時計</option>
+                        <option value="volume">音量</option>
+                        <option value="media">再生中メディア</option>
+                        <option value="foreground">前面ウィンドウ</option>
+                        <option value="gpu">GPU</option>
+                        <option value="battery">バッテリー</option>
+                        <option value="weather">天気</option>
+                        <option value="api">API値（任意JSON）</option>
+                        <option value="uptime">PC稼働時間</option>
+                        <option value="process">プロセス監視</option>
+                        <option value="timer">タイマー</option>
+                        <option value="counter">カウンター</option>
+                        <option value="lyrics">歌詞（現在行）</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>表示ラベル</label>
+                    <input type="text" id="infoLabel" placeholder="例: CPU">
+                </div>
+                <div class="form-group">
+                    <label>表示形式</label>
+                    <select id="infoFormatSelect">
+                        <option value="percent">パーセント</option>
+                        <option value="number">数値</option>
+                        <option value="bytes">バイト</option>
+                        <option value="text">テキスト</option>
+                        <option value="progress">プログレスバー</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>文字サイズ</label>
+                    <div class="slider-row">
+                        <input type="range" id="infoFontSizeRange" min="8" max="40" value="18">
+                        <span class="val" id="infoFontSizeVal">18px</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>画像（任意）</label>
+                    <div class="icon-drop-area" id="infoImageDropArea">
+                        <img id="infoImagePreview" src="" alt="画像">
+                        <span>画像をドロップ or クリック</span>
+                        <input type="file" id="infoImageInput" accept="image/*" style="display:none;">
+                    </div>
+                    <button id="infoImageClearBtn" class="small" style="width:100%;margin-top:6px;">画像クリア</button>
+                </div>
+                <div class="form-group">
+                    <label>Web監視URL（web選択時のみ）</label>
+                    <input type="text" id="infoWebUrl" placeholder="https://example.com">
+                </div>
+            </div>
+
+            <!-- ▼ 外観（共通） -->
+            <details class="sec" id="appearanceSettings" open>
+            <summary>外観（このボタン）</summary>
+            <div class="form-group">
+                <label>カラーパレット</label>
+                <div id="paletteRow" class="swatch-row"></div>
+                <label>グラデーションプリセット</label>
+                <div id="gradPresetRow" class="swatch-row"></div>
+            </div>
+                <div class="form-group">
+                    <label>グラデーション（2色目の色）</label>
+                    <div class="slider-row">
+                        <input type="checkbox" id="gradEnable">
+                        <input type="color" id="btnBgColor2" value="#333399" style="flex:1;">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>文字色</label>
+                    <input type="color" id="btnTextColor" value="#ffffff">
+                </div>
+                <div class="form-group">
+                    <label>角丸</label>
+                    <div class="slider-row">
+                        <input type="range" id="btnCornerRadius" min="0" max="40" value="14">
+                        <span class="val" id="btnCornerRadiusVal">14px</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>ラベルの文字サイズ</label>
+                    <div class="slider-row">
+                        <input type="range" id="btnLabelFontSize" min="8" max="20" value="10">
+                        <span class="val" id="btnLabelFontSizeVal">10px</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label><input type="checkbox" id="btnLabelVisible" checked> ラベルを表示</label>
+                </div>
+            </details>
+
+            <details class="sec" id="extraSettings">
+            <summary>詳細（バッジ・枠・影・API・メディア）</summary>
+            <div class="form-group"><label>バッジ（短い文字列）</label>
+                <input type="text" data-btn-field="badge" maxlength="8" placeholder="例: ON / 3"></div>
+            <div class="form-group"><label>枠の色（空=全体設定）</label>
+                <input type="text" data-btn-field="borderColor" placeholder="#ffffff55"></div>
+            <div class="form-group"><label>枠の太さ（-1=全体）</label>
+                <input type="number" data-btn-field="borderWidth" data-kind="number" min="-1" max="4" step="1"></div>
+            <div class="form-group"><label>影（-1=全体 / 0〜24）</label>
+                <input type="number" data-btn-field="shadow" data-kind="number" min="-1" max="24"></div>
+            <div class="form-group"><label>不透明度（-1=全体 / 0=完全透明 / 1〜100）</label>
+                <input type="number" data-btn-field="opacity" data-kind="number" min="-1" max="100"></div>
+            <div class="form-group"><label>タイル横幅（ウィジェットspan 1〜4）</label>
+                <input type="number" data-btn-field="spanX" data-kind="number" min="1" max="4"></div>
+            <div class="form-group"><label>タイル縦幅（ウィジェットspan 1〜4）</label>
+                <input type="number" data-btn-field="spanY" data-kind="number" min="1" max="4"></div>
+            <div class="form-group"><label>ラベル色（空=文字色）</label>
+                <input type="text" data-btn-field="labelColor" placeholder="#ffffff"></div>
+            <div class="form-group"><label>ラベルサイズ（0=全体）</label>
+                <input type="number" data-btn-field="labelSize" data-kind="number" min="0" max="22"></div>
+            <div class="form-group"><label>ラベル寄せ（空=全体）</label>
+                <select data-btn-field="labelAlign">
+                    <option value="">全体設定</option><option value="center">中央</option><option value="left">左</option>
+                </select></div>
+            <div class="form-group"><label>グラデーション角度</label>
+                <input type="number" data-btn-field="gradAngle" data-kind="number" min="0" max="360"></div>
+            <div class="form-group"><label>アイコン色付け（空=なし）</label>
+                <input type="text" data-btn-field="iconTint" placeholder="#5b8cff"></div>
+            <div class="form-group"><label>API URL（情報タイル api 用）</label>
+                <input type="text" data-btn-field="infoApiUrl" placeholder="https://api.example.com/data"></div>
+            <div class="form-group"><label>API JSONパス（例: main.temp）</label>
+                <input type="text" data-btn-field="infoApiPath" placeholder="a.b.0.c"></div>
+            <div class="form-group"><label>API 更新間隔 秒（最小30）</label>
+                <input type="number" data-btn-field="infoApiIntervalSec" data-kind="number" min="30" max="3600"></div>
+            <div class="form-group"><label>監視プロセス名（情報タイル process 用）</label>
+                <input type="text" data-btn-field="infoProcessName" placeholder="obs64 / Discord"></div>
+            <div class="form-group"><label><input type="checkbox" data-btn-field="mediaArtwork" data-kind="checkbox"> メディアタイル背景にアルバムアート</label></div>
+            <div class="form-group"><label><input type="checkbox" data-btn-field="mediaLyrics" data-kind="checkbox"> メディアタイルに歌詞の現在行</label></div>
+            <div class="form-group"><label>情報の縦位置</label>
+                <select data-btn-field="infoVAlign"><option value="top">上</option><option value="center">中央</option><option value="bottom">下</option></select></div>
+            <div class="form-group"><label>音楽タイトルの位置</label>
+                <select data-btn-field="mediaTitlePos"><option value="top">上</option><option value="center">中央</option><option value="bottom">下</option></select></div>
+            <div class="form-group"><label>歌詞の位置</label>
+                <select data-btn-field="mediaLyricsPos"><option value="top">上</option><option value="center">中央</option><option value="bottom">下</option></select></div>
+            </details>
+
+            <!-- ▼ 長押しアクション -->
+            <details class="sec">
+            <summary>長押しアクション</summary>
+                <div class="form-group">
+                    <label>長押しアクション（スマホで長押しした時）</label>
+                    <select id="longActionType">
+                        <option value="">なし</option>
+                        <option value="launch">アプリ/ファイル起動</option>
+                        <option value="keys">キー操作</option>
+                        <option value="text">テキスト入力</option>
+                        <option value="http">HTTPリクエスト</option>
+                        <option value="obs">OBS操作</option>
+                        <option value="page">ページ切替</option>
+                        <option value="macro">マクロ</option>
+                        <option value="focus">ウィンドウを前面に</option>
+                        <option value="focusOrLaunch">前面に（なければ起動）</option>
+                        <option value="volume">音量</option>
+                        <option value="media">メディア再生</option>
+                        <option value="command">コマンド実行</option>
+                        <option value="url">URLを開く</option>
+                        <option value="folder">フォルダを開く</option>
+                        <option value="clipboard">クリップボード</option>
+                        <option value="window">前面ウィンドウ操作</option>
+                        <option value="system">システム操作</option>
+                        <option value="timer">タイマー（スマホ）</option>
+                        <option value="counter">カウンター（スマホ）</option>
+                        <option value="toggle">トグル（ON/OFF交互）</option>
+                    </select>
+                </div>
+                <div id="longActionParams"></div>
+            </details>
+
+            <div class="form-group" style="margin-top:24px;">
+                <button id="deleteBtn" class="danger">このボタンを削除</button>
+            </div>
+        </template>
+    </aside>
+</div>
+
+<script>
+// ============================================================
+// 状態
+// ============================================================
+let config = { pages: [] };
+let currentPageIndex = 0;
+let selectedButtonIndex = -1;
+let gridCols = 5;
+let gridRows = 6;
+let btnSize = 90;
+
+// ★ 情報タイルの最新値キャッシュ
+let infoCache = {};
+
+const MAX_ICON_SIZE = 512;
+const MAX_BG_SIZE = 1024;
+
+// ===== v0.8 =====
+const DEFAULT_APPEARANCE = {
+    theme:'midnight', accent:'#5b8cff', bgColor:'#0b0e14', bgColor2:'#141a26',
+    bgGradientAngle:135, bgBlur:0, bgDim:0, bgVignette:0,
+    tileGap:10, pagePadding:12, tileRadius:14, tileBorderWidth:1, tileBorderColor:'#ffffff22',
+    tileShadow:0, tileOpacity:100, labelSize:11, labelWeight:600, labelAlign:'center',
+    labelPosition:'bottom', iconScale:100, pressStyle:'scale', pressScale:94,
+    pageTransition:'slide', indicator:'dots', fontFamily:'system',
+    showPageName:false, statusStyle:'dot', progressHeight:4, progressWidth:100,
+};
+const DEFAULT_SETTINGS = {
+    confirmDangerous:true, autoReturnPageSec:0, homePage:0, haptics:true,
+    artworkEnabled:true, lyricsEnabled:true, artworkBlur:12, artworkDim:45,
+    lyricsOffsetMs:0, musixmatchApiKey:'', lyricfindSearchKey:'', lyricfindDisplayKey:'',
+};
+const THEME_PRESETS = {
+    // ★ スマホ側プリセット（PaaV08.kt）と全項目一致させる。テーマを選んだら
+    //   全項目が config に入り、そのままスマホへ送られる。
+    midnight:  { label:'真夜中', accent:'#5b8cff', bgColor:'#0b0e14', bgColor2:'#141a26', bgGradientAngle:135, bgBlur:0, bgDim:0, bgVignette:0, tileGap:10, pagePadding:12, tileRadius:14, tileBorderWidth:1, tileBorderColor:'#ffffff22', tileShadow:0, tileOpacity:100, labelSize:11, labelWeight:600, labelAlign:'center', labelPosition:'bottom', iconScale:100, pressStyle:'scale', pressScale:94, pageTransition:'slide', indicator:'dots', fontFamily:'system', showPageName:false, statusStyle:'dot' },
+    paper:     { label:'紙', accent:'#b45309', bgColor:'#f5efe4', bgColor2:'#e9dfc9', bgGradientAngle:135, bgBlur:0, bgDim:0, bgVignette:10, tileGap:8, pagePadding:12, tileRadius:16, tileBorderWidth:1, tileBorderColor:'#00000022', tileShadow:2, tileOpacity:100, labelSize:11, labelWeight:600, labelAlign:'center', labelPosition:'bottom', iconScale:100, pressStyle:'sink', pressScale:97, pageTransition:'fade', indicator:'dots', fontFamily:'serif', showPageName:false, statusStyle:'pill' },
+    industrial:{ label:'工業', accent:'#ff5a00', bgColor:'#e8e8e6', bgColor2:'#d4d4d0', bgGradientAngle:90, bgBlur:0, bgDim:0, bgVignette:0, tileGap:4, pagePadding:8, tileRadius:2, tileBorderWidth:2, tileBorderColor:'#11111155', tileShadow:0, tileOpacity:100, labelSize:11, labelWeight:800, labelAlign:'left', labelPosition:'bottom', iconScale:100, pressStyle:'sink', pressScale:98, pageTransition:'slide', indicator:'bar', fontFamily:'mono', showPageName:true, statusStyle:'pill' },
+    neon:      { label:'ネオン', accent:'#00e5ff', bgColor:'#050510', bgColor2:'#1a0533', bgGradientAngle:135, bgBlur:0, bgDim:0, bgVignette:30, tileGap:8, pagePadding:10, tileRadius:18, tileBorderWidth:1, tileBorderColor:'#00e5ff66', tileShadow:8, tileOpacity:95, labelSize:11, labelWeight:800, labelAlign:'center', labelPosition:'bottom', iconScale:110, pressStyle:'glow', pressScale:94, pageTransition:'scale', indicator:'dots', fontFamily:'system', showPageName:false, statusStyle:'dot' },
+    glass:     { label:'ガラス', accent:'#7dd3fc', bgColor:'#1c2733', bgColor2:'#2c3e50', bgGradientAngle:135, bgBlur:12, bgDim:10, bgVignette:20, tileGap:10, pagePadding:16, tileRadius:24, tileBorderWidth:1, tileBorderColor:'#ffffff44', tileShadow:6, tileOpacity:80, labelSize:11, labelWeight:600, labelAlign:'center', labelPosition:'bottom', iconScale:100, pressStyle:'scale', pressScale:95, pageTransition:'fade', indicator:'dots', fontFamily:'rounded', showPageName:false, statusStyle:'pill' },
+    sakura:    { label:'桜', accent:'#ec4899', bgColor:'#2a1622', bgColor2:'#3d1f31', bgGradientAngle:135, bgBlur:0, bgDim:0, bgVignette:20, tileGap:8, pagePadding:12, tileRadius:20, tileBorderWidth:1, tileBorderColor:'#f9a8d455', tileShadow:4, tileOpacity:100, labelSize:11, labelWeight:600, labelAlign:'center', labelPosition:'bottom', iconScale:100, pressStyle:'scale', pressScale:95, pageTransition:'fade', indicator:'dots', fontFamily:'rounded', showPageName:false, statusStyle:'dot' },
+    material:  { label:'Material', accent:'#d0bcff', bgColor:'#141218', bgColor2:'#211f26', bgGradientAngle:135, bgBlur:0, bgDim:0, bgVignette:0, tileGap:8, pagePadding:16, tileRadius:16, tileBorderWidth:1, tileBorderColor:'#49454f', tileShadow:1, tileOpacity:100, labelSize:12, labelWeight:600, labelAlign:'center', labelPosition:'bottom', iconScale:100, pressStyle:'scale', pressScale:96, pageTransition:'fade', indicator:'dots', fontFamily:'system', showPageName:false, statusStyle:'pill' },
+    mono:      { label:'モノ', accent:'#ffffff', bgColor:'#0a0a0a', bgColor2:'#1c1c1c', bgGradientAngle:90, bgBlur:0, bgDim:0, bgVignette:0, tileGap:6, pagePadding:8, tileRadius:8, tileBorderWidth:1, tileBorderColor:'#ffffff33', tileShadow:0, tileOpacity:100, labelSize:11, labelWeight:600, labelAlign:'center', labelPosition:'bottom', iconScale:100, pressStyle:'none', pressScale:100, pageTransition:'none', indicator:'number', fontFamily:'mono', showPageName:true, statusStyle:'dot' },
+    custom:    { label:'カスタム' },
+};
+const COLOR_PALETTE = ['#000000','#1f2a44','#5b8cff','#00b3a4','#39d98a','#ffd166','#ff8c42','#ff5c7a','#b388ff','#ffffff'];
+const GRAD_PRESETS = [
+    ['#4a6cf7','#00d4ff'],['#ff5c7a','#ffb347'],['#11998e','#38ef7d'],
+    ['#8e2de2','#ff6a00'],['#232526','#414345'],['#f7971e','#ffd200'],
+];
+const FONT_STACKS = {
+    system:"'Segoe UI','Meiryo',sans-serif",
+    rounded:"'Hiragino Maru Gothic ProN','Yu Gothic UI','Meiryo',sans-serif",
+    mono:"Consolas,'Courier New',monospace",
+    serif:"'Yu Mincho','Hiragino Mincho ProN',serif",
+};
+let searchQuery = '';
+let buttonClipboard = null;
+const undoStack = [], redoStack = [];
+let lastSavedSnapshot = '';
+let historyPending = null, historyTimer = null, saveTimer = null, layoutTimer = null;
+
+function appearance() { return config.appearance || DEFAULT_APPEARANCE; }
+function globalSettings() { return config.settings || DEFAULT_SETTINGS; }
+function newButtonId() { return `btn_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`; }
+function deepClone(o) { return JSON.parse(JSON.stringify(o)); }
+
+
+// ============================================================
+// 画像ユーティリティ
+// ============================================================
+function resizeImage(dataUrl, maxSize, quality) {
+    return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxSize || h > maxSize) {
+                if (w > h) { h = Math.round(h * maxSize / w); w = maxSize; }
+                else { w = Math.round(w * maxSize / h); h = maxSize; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+
+            // ★ 透過を保持するかどうかを判定
+            // 入力が PNG / WebP / GIF の場合はPNGで保存（アルファ保持）
+            // それ以外（JPEG等）は容量削減のためJPEGで保存
+            const m = (dataUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+)[;,]/) || [])[1] || '';
+            const hasAlpha = (
+                m === 'image/png' ||
+                m === 'image/webp' ||
+                m === 'image/gif' ||
+                m === 'image/svg+xml'
+            );
+            // アイコン(maxSize<=MAX_ICON_SIZE)は透過優先でPNG
+            // 背景(maxSize>MAX_ICON_SIZE)は透過入力ならPNG、それ以外はJPEG
+            const usePng = hasAlpha || maxSize <= MAX_ICON_SIZE;
+
+            resolve(canvas.toDataURL(usePng ? 'image/png' : 'image/jpeg', quality || 0.85));
+        };
+        img.onerror = () => resolve(null);
+        img.src = dataUrl;
+    });
+}
+
+function fileToResizedDataUrl(file, maxSize) {
+    return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = async (event) => {
+            const resized = await resizeImage(event.target.result, maxSize || MAX_ICON_SIZE, 0.9);
+            resolve(resized);
+        };
+        reader.readAsDataURL(file);
+    });
+}
+
+// ============================================================
+// 初期化
+// ============================================================
+async function init() {
+    const loaded = await window.api.loadConfig();
+    config = normalizeConfig(loaded);
+    lastSavedSnapshot = JSON.stringify(config);
+    renderPageList();
+    syncToolbarFromPage();
+    renderGrid();
+    setupToolbar();
+    setupInfoPanelSettings();
+    setupBackgroundPanel();
+    await setupAutoStartToggle();
+    setupLaunchAppBtn();
+    setupResetBtn();
+    showConfigPath();
+    setupV08();
+
+    // ★ 情報パネルの更新を購読（media はアート/歌詞を保持してマージ）
+    window.api.onInfoUpdate(({ key, data }) => {
+        if (key === 'media' && data && infoCache.media &&
+            data.trackKey && data.trackKey === infoCache.media.trackKey) {
+            infoCache.media = Object.assign({}, infoCache.media, data);
+            if (!data.artwork && infoCache.media.artwork) { /* 保持済み */ }
+        } else {
+            infoCache[key] = data;
+        }
+        updateInfoTilesOnScreen();
+    });
+}
+
+function setupInfoPanelSettings() {
+    try {
+        if (!config.info) config.info = defaultInfoConfig();
+        const refreshSel = document.getElementById('refreshMsSelect');
+        const obsUrl = document.getElementById('obsUrlInput');
+        const obsPw = document.getElementById('obsPasswordInput');
+        if (refreshSel) {
+            refreshSel.value = String(config.info.refreshMs || 2000);
+            refreshSel.addEventListener('change', () => {
+                config.info.refreshMs = parseInt(refreshSel.value) || 2000;
+                saveConfig();
+            });
+        }
+        if (obsUrl) {
+            obsUrl.value = (config.info.obs && config.info.obs.url) || 'ws://localhost:4455';
+            obsUrl.addEventListener('change', () => {
+                if (!config.info.obs) config.info.obs = {};
+                config.info.obs.url = obsUrl.value;
+                saveConfig();
+            });
+        }
+        if (obsPw) {
+            obsPw.value = (config.info.obs && config.info.obs.password) || '';
+            obsPw.addEventListener('change', () => {
+                if (!config.info.obs) config.info.obs = {};
+                config.info.obs.password = obsPw.value;
+                saveConfig();
+            });
+        }
+    } catch (e) {}
+}
+
+async function showConfigPath() {
+    try {
+        const p = await window.api.getConfigPath();
+        document.getElementById('configPathInfo').textContent = '保存先: ' + p;
+    } catch (e) {}
+}
+
+function defaultInfoConfig() {
+    return {
+        enabled: true,
+        obs: { url: 'ws://localhost:4455', password: '' },
+        webTargets: [],
+    };
+}
+
+function normalizeConfig(cfg) {
+    if (!cfg || !Array.isArray(cfg.pages) || cfg.pages.length === 0) {
+        return {
+            opacityV2: true,
+            pages: [{ name: "Main", columns: 5, rows: 6, btnSize: 90, buttons: [] }],
+            info: defaultInfoConfig(),
+            autoStart: true,
+        };
+    }
+    if (typeof cfg.autoStart !== 'boolean') cfg.autoStart = true;
+    if (!cfg.info || typeof cfg.info !== 'object') cfg.info = defaultInfoConfig();
+    if (!Array.isArray(cfg.info.webTargets)) cfg.info.webTargets = [];
+    if (!cfg.info.obs || typeof cfg.info.obs !== 'object') {
+        cfg.info.obs = { url: 'ws://localhost:4455', password: '' };
+    }
+    cfg.appearance = Object.assign({}, DEFAULT_APPEARANCE,
+        (cfg.appearance && typeof cfg.appearance === 'object') ? cfg.appearance : {});
+    cfg.settings = Object.assign({}, DEFAULT_SETTINGS,
+        (cfg.settings && typeof cfg.settings === 'object') ? cfg.settings : {});
+    const clampInt = (v, min, max, def) => {
+        const n = Number(v);
+        return Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : def;
+    };
+    cfg.appearance.progressHeight = clampInt(cfg.appearance.progressHeight, 2, 20, DEFAULT_APPEARANCE.progressHeight);
+    cfg.appearance.progressWidth = clampInt(cfg.appearance.progressWidth, 30, 100, DEFAULT_APPEARANCE.progressWidth);
+    cfg.appearance.tileOpacity = clampInt(cfg.appearance.tileOpacity, 0, 100, DEFAULT_APPEARANCE.tileOpacity);
+    cfg.settings.lyricsOffsetMs = clampInt(cfg.settings.lyricsOffsetMs, -2000, 2000, DEFAULT_SETTINGS.lyricsOffsetMs);
+    // ★ opacity 新仕様: -1=全体設定に従う / 0=完全透明 / 1〜100=その不透明度。
+    //   旧config（マーカー無し）では opacity 0 が「全体」だったため、
+    //   そのまま新解釈すると全タイルが消える。読み込み時に 0→-1 へ
+    //   移行してマーカーを立てる（import/undo復元もここを通る）。
+    //   マーカー有りでは 0（完全透明）をそのまま保持する。
+    const migrateOpacity = cfg.opacityV2 !== true;
+    cfg.opacityV2 = true;
+    if (!cfg.info.weather || typeof cfg.info.weather !== 'object') {
+        cfg.info.weather = { lat: null, lon: null, place: '' };
+    }
+    cfg.pages.forEach((page, idx) => {
+        if (!page || typeof page !== 'object') {
+            cfg.pages[idx] = { name: `Page ${idx + 1}`, columns: 5, rows: 6, btnSize: 90, buttons: [] };
+            return;
+        }
+        if (!page.name) page.name = `Page ${idx + 1}`;
+        if (typeof page.columns !== 'number' || page.columns < 2) page.columns = 5;
+        if (typeof page.rows !== 'number' || page.rows < 1) page.rows = 6;
+        if (typeof page.btnSize !== 'number') page.btnSize = 90;
+        if (!Array.isArray(page.buttons)) page.buttons = [];
+        if (typeof page.bgScale !== 'number') page.bgScale = 100;
+        if (typeof page.bgX !== 'number') page.bgX = 0;
+        if (typeof page.bgY !== 'number') page.bgY = 0;
+
+        page.buttons = page.buttons.map(b => {
+            if (!b || typeof b !== 'object') return null;
+            if (!b.id) b.id = `btn_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+            if (!b.label) b.label = '';
+            if (!b.action || typeof b.action !== 'object') b.action = {};
+            if (typeof b.iconScale !== 'number') b.iconScale = 1.0;
+            if (typeof b.iconX !== 'number') b.iconX = 0;
+            if (typeof b.iconY !== 'number') b.iconY = 0;
+            if (typeof b.bgColor !== 'string') b.bgColor = '#000000';
+            if (typeof b.bgAlpha !== 'number') b.bgAlpha = 20;
+            // ★ 情報タイル
+            if (typeof b.tileType !== 'string') b.tileType = 'button';
+            if (typeof b.infoSource !== 'string') b.infoSource = '';
+            if (typeof b.infoLabel !== 'string') b.infoLabel = '';
+            if (typeof b.infoFormat !== 'string') b.infoFormat = 'percent';
+            if (typeof b.infoWebUrl !== 'string') b.infoWebUrl = '';
+            if (typeof b.infoFontSize !== 'number') b.infoFontSize = 18;
+            if (typeof b.infoImage !== 'string') b.infoImage = '';
+            if (typeof b.borderColor !== 'string') b.borderColor = '';
+            if (typeof b.borderWidth !== 'number') b.borderWidth = -1;
+            if (typeof b.shadow !== 'number') b.shadow = -1;
+            // opacity: -1=全体 / 0=完全透明 / 1〜100（欠落・不正値は -1=全体。
+            // null/"" を Number() で 0 に化けさせて消さないよう型で判定する）
+            b.opacity = (typeof b.opacity === 'number' && Number.isFinite(b.opacity))
+                ? clampInt(b.opacity, -1, 100, -1) : -1;
+            if (migrateOpacity && b.opacity === 0) b.opacity = -1;
+            b.spanX = clampInt(b.spanX, 1, 4, 1);
+            b.spanY = clampInt(b.spanY, 1, 4, 1);
+            if (typeof b.labelColor !== 'string') b.labelColor = '';
+            if (typeof b.labelSize !== 'number') b.labelSize = 0;
+            if (typeof b.labelAlign !== 'string') b.labelAlign = '';
+            if (typeof b.gradAngle !== 'number') b.gradAngle = 135;
+            if (typeof b.badge !== 'string') b.badge = '';
+            if (typeof b.iconTint !== 'string') b.iconTint = '';
+            if (typeof b.infoApiUrl !== 'string') b.infoApiUrl = '';
+            if (typeof b.infoApiPath !== 'string') b.infoApiPath = '';
+            if (typeof b.infoApiIntervalSec !== 'number') b.infoApiIntervalSec = 60;
+            if (typeof b.infoProcessName !== 'string') b.infoProcessName = '';
+            if (typeof b.mediaArtwork !== 'boolean') b.mediaArtwork = true;
+            if (typeof b.mediaLyrics !== 'boolean') b.mediaLyrics = true;
+            if (!b.infoVAlign) b.infoVAlign = 'center';
+            if (!b.mediaTitlePos) b.mediaTitlePos = 'top';
+            if (!b.mediaLyricsPos) b.mediaLyricsPos = 'bottom';
+            return b;
+        });
+    });
+    return cfg;
+}
+
+function currentPage() { return config.pages[currentPageIndex]; }
+
+// ============================================================
+// ページリスト
+// ============================================================
+function renderPageList() {
+    const list = document.getElementById('pageList');
+    list.innerHTML = '';
+    config.pages.forEach((page, index) => {
+        const li = document.createElement('li');
+        if (index === currentPageIndex) li.classList.add('active');
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = page.name || `Page ${index + 1}`;
+        li.appendChild(nameSpan);
+
+        const delBtn = document.createElement('span');
+        delBtn.textContent = '×';
+        delBtn.className = 'del-page';
+        delBtn.title = 'ページ削除';
+        delBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (config.pages.length <= 1) { alert('最後のページは削除できません'); return; }
+            if (!confirm(`「${page.name}」を削除しますか？`)) return;
+            config.pages.splice(index, 1);
+            if (currentPageIndex >= config.pages.length) currentPageIndex = config.pages.length - 1;
+            selectedButtonIndex = -1;
+            saveConfig();
+            renderPageList();
+            syncToolbarFromPage();
+            renderGrid();
+            clearInspector();
+        });
+        li.appendChild(delBtn);
+
+        li.draggable = true;
+        li.title = 'ドラッグで並び替え / ダブルクリックで名前変更';
+        li.addEventListener('dragstart', (e) => {
+            e.dataTransfer.setData('text/x-paadesk-page', String(index));
+            e.dataTransfer.effectAllowed = 'move';
+        });
+        li.addEventListener('dragover', (e) => e.preventDefault());
+        li.addEventListener('drop', (e) => {
+            e.preventDefault();
+            const from = parseInt(e.dataTransfer.getData('text/x-paadesk-page'), 10);
+            if (isNaN(from) || from === index) return;
+            const moved = config.pages.splice(from, 1)[0];
+            config.pages.splice(index, 0, moved);
+            currentPageIndex = index;
+            selectedButtonIndex = -1;
+            saveConfig(); renderPageList(); syncToolbarFromPage(); renderGrid(); clearInspector();
+        });
+        li.addEventListener('click', () => {
+            currentPageIndex = index;
+            selectedButtonIndex = -1;
+            renderPageList();
+            syncToolbarFromPage();
+            renderGrid();
+            clearInspector();
+        });
+        li.addEventListener('dblclick', () => {
+            const newName = prompt('新しいページ名:', page.name);
+            if (newName) { page.name = newName; saveConfig(); renderPageList(); updatePageTitle(); }
+        });
+        list.appendChild(li);
+    });
+    updatePageTitle();
+    syncBackgroundPanel();
+}
+
+function updatePageTitle() {
+    const page = currentPage();
+    document.getElementById('pageTitle').textContent = page.name || `Page ${currentPageIndex + 1}`;
+}
+
+function syncToolbarFromPage() {
+    const page = currentPage();
+    gridCols = page.columns || 5;
+    gridRows = page.rows || 6;
+    btnSize = page.btnSize || 90;
+    document.getElementById('gridColsRange').value = gridCols;
+    document.getElementById('gridRowsRange').value = gridRows;
+    document.getElementById('btnSizeRange').value = btnSize;
+    document.getElementById('gridColsVal').textContent = gridCols + '列';
+    document.getElementById('gridRowsVal').textContent = gridRows + '行';
+    document.getElementById('btnSizeVal').textContent = btnSize + 'px';
+}
+
+// ============================================================
+// 背景パネル
+// ============================================================
+function syncBackgroundPanel() {
+    const page = currentPage();
+    if (!page) return;
+    document.getElementById('bgScaleRange').value = page.bgScale ?? 100;
+    document.getElementById('bgXRange').value = page.bgX ?? 0;
+    document.getElementById('bgYRange').value = page.bgY ?? 0;
+    document.getElementById('bgScaleVal').textContent = (page.bgScale ?? 100) + '%';
+    document.getElementById('bgXVal').textContent = (page.bgX ?? 0) + 'px';
+    document.getElementById('bgYVal').textContent = (page.bgY ?? 0) + 'px';
+}
+
+function setupBackgroundPanel() {
+    document.getElementById('bgImageBtn').addEventListener('click', () => {
+        document.getElementById('bgImageInput').click();
+    });
+    document.getElementById('bgImageInput').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const dataUrl = await fileToResizedDataUrl(file, MAX_BG_SIZE);
+        if (dataUrl) {
+            currentPage().background = dataUrl;
+            saveConfig();
+            renderGrid();
+        }
+        e.target.value = '';
+    });
+    document.getElementById('bgClearBtn').addEventListener('click', () => {
+        currentPage().background = null;
+        saveConfig();
+        renderGrid();
+    });
+
+    document.getElementById('bgScaleRange').addEventListener('input', (e) => {
+        const v = parseInt(e.target.value);
+        currentPage().bgScale = v;
+        document.getElementById('bgScaleVal').textContent = v + '%';
+        saveConfig();
+        renderGrid();
+    });
+    document.getElementById('bgXRange').addEventListener('input', (e) => {
+        const v = parseInt(e.target.value);
+        currentPage().bgX = v;
+        document.getElementById('bgXVal').textContent = v + 'px';
+        saveConfig();
+        renderGrid();
+    });
+    document.getElementById('bgYRange').addEventListener('input', (e) => {
+        const v = parseInt(e.target.value);
+        currentPage().bgY = v;
+        document.getElementById('bgYVal').textContent = v + 'px';
+        saveConfig();
+        renderGrid();
+    });
+}
+
+// ============================================================
+// グリッド描画
+// ============================================================
+
+// ★ 数値を丸める
+function fmtNum(v) {
+    if (v == null || isNaN(v)) return '--';
+    if (Number.isInteger(v)) return String(v);
+    return v.toFixed(1);
+}
+
+// ★ バイト表記
+function fmtBytes(bytes) {
+    if (bytes == null || isNaN(bytes)) return '--';
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    if (bytes < 1024 * 1024 * 1024) return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+    return (bytes / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+}
+
+// ★ 情報ソースとフォーマットから表示内容を計算
+function currentLyricLine(media) {
+    if (!media || !media.lyrics || !Array.isArray(media.lyrics.synced) ||
+        media.lyrics.synced.length === 0) return '';
+    let pos = (typeof media.positionSec === 'number') ? media.positionSec : -1;
+    if (pos < 0) return '';
+    if (media.playing && media.positionAt) pos += (Date.now() - media.positionAt) / 1000;
+    // 歌詞タイミング補正（+で早める＝位置を進めて扱う。Android/全体設定表示と同符号）
+    pos += (Number(globalSettings().lyricsOffsetMs) || 0) / 1000;
+    let line = '';
+    for (const [sec, text] of media.lyrics.synced) {
+        if (sec <= pos) line = text; else break;
+    }
+    return line;
+}
+
+function computeTileDisplay(source, format, data, btnData) {
+    // 戻り値: { value, unit, sub, progress }
+    if (!data) {
+        return { value: '--', unit: '', sub: '待機中', progress: -1 };
+    }
+    switch (source) {
+        case 'cpu': {
+            const pct = data.usage ?? 0;
+            return { value: fmtNum(pct), unit: '%', sub: 'CPU', progress: pct };
+        }
+        case 'cpu_temp': {
+            const t = data.main;
+            if (t == null || t < 0) return { value: 'N/A', unit: '', sub: '温度取得不可', progress: -1 };
+            return { value: fmtNum(t), unit: '°C', sub: 'CPU温度', progress: t };
+        }
+        case 'mem': {
+            const pct = data.usagePercent ?? 0;
+            const used = data.used ?? 0;
+            const total = data.total ?? 1;
+            return { value: fmtNum(pct), unit: '%', sub: `${fmtBytes(used)} / ${fmtBytes(total)}`, progress: pct };
+        }
+        case 'disk': {
+            const disks = data.disks;
+            if (!disks || disks.length === 0) return { value: '--', unit: '', sub: '', progress: -1 };
+            const d = disks[0];
+            const pct = d.usagePercent ?? 0;
+            return { value: fmtNum(pct), unit: '%', sub: `${fmtBytes(d.used)} / ${fmtBytes(d.total)}`, progress: pct };
+        }
+        case 'net': {
+            const rx = data.totalRxSecFormatted || '0 B/s';
+            const tx = data.totalTxSecFormatted || '0 B/s';
+            return { value: rx, unit: '', sub: `↓${rx}  ↑${tx}`, progress: -1 };
+        }
+        case 'obs': {
+            if (!data.connected) return { value: 'OFF', unit: '', sub: 'OBS未接続', progress: -1 };
+            const cpu = data.cpuUsage ?? 0;
+            const fps = data.activeFps ?? 0;
+            const mem = data.memoryUsage ?? 0;
+            if (format === 'number') return { value: fmtNum(fps), unit: 'fps', sub: 'OBS FPS', progress: -1 };
+            if (format === 'bytes') return { value: fmtNum(mem), unit: 'MB', sub: 'OBS MEM', progress: -1 };
+            return { value: fmtNum(cpu), unit: '%', sub: `${fmtNum(fps)}fps ${fmtNum(mem)}MB`, progress: -1 };
+        }
+        case 'web': {
+            const targets = data.targets;
+            if (!targets || targets.length === 0) return { value: '--', unit: '', sub: 'Web監視なし', progress: -1 };
+            const t = targets.find(x => btnData && x.id === btnData.id) || targets[0];
+            if (format === 'text') {
+                return { value: t.ok ? 'OK' : 'NG', unit: '', sub: t.label || t.url, progress: -1 };
+            }
+            return {
+                value: t.ok ? String(t.latency) : 'NG',
+                unit: t.ok ? 'ms' : '',
+                sub: t.label || t.url,
+                progress: -1,
+            };
+        }
+        case 'clock': {
+            return { value: data.time || '--:--:--', unit: '', sub: data.date || '', progress: -1 };
+        }
+        case 'volume': {
+            const lv = data.level ?? -1;
+            if (lv < 0) return { value: '--', unit: '', sub: '音量取得不可', progress: -1 };
+            return { value: String(lv), unit: '%', sub: data.muted ? 'ミュート中' : '音量', progress: lv };
+        }
+        case 'media': {
+            if (!data.available) return { value: '停止中', unit: '', sub: '再生中のメディアなし', progress: -1 };
+            return { value: data.title || '--', unit: '', sub: (data.artist || '') + (data.playing ? ' ▶' : ' ⏸'), progress: -1 };
+        }
+        case 'foreground': {
+            return { value: data.process || '--', unit: '', sub: data.title || '', progress: -1 };
+        }
+        case 'gpu': {
+            if (!data.available) return { value: 'N/A', unit: '', sub: data.model || 'GPU取得不可', progress: -1 };
+            return { value: fmtNum(data.usage), unit: '%', sub: data.model || 'GPU', progress: data.usage };
+        }
+        case 'battery': {
+            if (!data.hasBattery || (data.percent ?? -1) < 0) return { value: '--', unit: '', sub: 'バッテリーなし', progress: -1 };
+            return { value: String(data.percent), unit: '%', sub: data.isCharging ? '充電中' : 'バッテリー', progress: data.percent };
+        }
+        case 'weather': {
+            if (!data.available) return { value: '--', unit: '', sub: '天気未設定（左パネルで緯度経度）', progress: -1 };
+            return { value: fmtNum(data.tempC), unit: '°C',
+                sub: [data.label, data.place, data.humidity != null ? '湿度' + data.humidity + '%' : ''].filter(Boolean).join(' '),
+                progress: -1 };
+        }
+        case 'api': {
+            const item = (btnData && data.items && data.items[btnData.id]) || data;
+            if (!item || !item.available) return { value: '--', unit: '', sub: (item && item.error) || 'API未取得', progress: -1 };
+            return { value: item.text || '--', unit: '', sub: 'API', progress: -1 };
+        }
+        case 'uptime': {
+            return { value: data.text || '--', unit: '', sub: 'PC稼働時間', progress: -1 };
+        }
+        case 'process': {
+            const item = (btnData && data.items && data.items[btnData.id]) || data;
+            return { value: item && item.running ? '起動中' : '停止', unit: '',
+                sub: (item && item.name) || 'プロセス', progress: item && item.running ? 100 : 0 };
+        }
+        case 'timer': {
+            return { value: '--:--', unit: '', sub: 'タイマー（スマホで動作）', progress: -1 };
+        }
+        case 'counter': {
+            return { value: '0', unit: '', sub: 'カウンター（スマホで保持）', progress: -1 };
+        }
+        case 'lyrics': {
+            const line = currentLyricLine(data);
+            return { value: line || '♪', unit: '', sub: data.title || '歌詞', progress: -1 };
+        }
+        default:
+            return { value: '--', unit: '', sub: source, progress: -1 };
+    }
+}
+
+// ★ 情報タイルのプレビュー描画（実データ反映 + フォントサイズ + 画像対応）
+function renderInfoTilePreview(btn, btnData) {
+    const src = btnData.infoSource || 'cpu';
+    const label = btnData.infoLabel || src.toUpperCase();
+    const fmt = btnData.infoFormat || 'percent';
+    const fontSize = btnData.infoFontSize || 18;
+    const imageStr = btnData.infoImage || '';
+
+    // 画像モード
+    if (imageStr) {
+        const img = document.createElement('img');
+        img.src = imageStr;
+        img.className = 'info-image';
+        img.onerror = () => { img.style.display = 'none'; };
+        btn.appendChild(img);
+        return;
+    }
+
+    // メディアタイル: アルバムアート背景 + 歌詞現在行
+    if (src === 'media' && infoCache.media && infoCache.media.artwork &&
+        btnData.mediaArtwork !== false) {
+        btn.style.backgroundImage = `url(${infoCache.media.artwork})`;
+        btn.style.backgroundSize = 'cover';
+        btn.style.backgroundPosition = 'center';
+        const dim = (globalSettings().artworkDim ?? 45) / 100;
+        btn.style.boxShadow = `inset 0 0 0 999px rgba(0,0,0,${dim})`;
+    }
+
+    // テキストモード
+    const data = (src === 'lyrics') ? infoCache.media : infoCache[src];
+    const disp = computeTileDisplay(src, fmt, data, btnData);
+    let subIsLyric = false;
+    if (src === 'media' && btnData.mediaLyrics && infoCache.media) {
+        const line = currentLyricLine(infoCache.media);
+        if (line) { disp.sub = line; subIsLyric = true; }
+    }
+
+    const valueEl = document.createElement('div');
+    valueEl.className = 'info-value' + (src === 'lyrics' ? ' info-lyrics' : '');
+    valueEl.style.fontSize = fontSize + 'px';
+    valueEl.textContent = disp.value;
+    if (disp.unit) {
+        const unitEl = document.createElement('span');
+        unitEl.className = 'info-unit';
+        unitEl.style.fontSize = Math.max(8, Math.round(fontSize * 0.55)) + 'px';
+        unitEl.textContent = disp.unit;
+        valueEl.appendChild(unitEl);
+    }
+
+    const labelEl = document.createElement('div');
+    labelEl.className = 'info-label';
+    labelEl.style.fontSize = Math.max(8, Math.round(fontSize * 0.5)) + 'px';
+    labelEl.textContent = label;
+
+    let subEl = null;
+    if (disp.sub || src === 'media' || src === 'lyrics') {
+        subEl = document.createElement('div');
+        subEl.className = 'info-sub' + (subIsLyric ? ' info-lyrics' : '');
+        // 時計の日付は実機同様、時刻の約6割の大きさ
+        const subPx = (src === 'clock'
+            ? Math.max(8, Math.round(fontSize * 0.6))
+            : Math.max(7, Math.round(fontSize * 0.45)));
+        subEl.style.fontSize = subPx + 'px';
+        subEl.textContent = disp.sub || '';
+        // 実機同様、歌詞は2行分の高さを予約してタイトルを動かさない
+        if (src === 'media' || src === 'lyrics') {
+            subEl.style.minHeight = Math.round(subPx * 2 * 1.2) + 'px';
+        }
+    }
+
+    // 配置は実機と一致させる: 情報の縦位置 / 音楽タイトル・歌詞の位置（上・中央・下）
+    const frac = (p) => p === 'top' ? 0 : (p === 'bottom' ? 1 : 0.5);
+    const spacer = (w) => {
+        const d = document.createElement('div');
+        d.style.flexGrow = String(w);
+        d.style.flexShrink = '1';
+        d.style.minHeight = '0';
+        return d;
+    };
+    if (src === 'media' || src === 'lyrics') {
+        btn.style.justifyContent = 'flex-start';
+        const titleF = frac(btnData.mediaTitlePos || 'top');
+        const lyricsF = frac(btnData.mediaLyricsPos || 'bottom');
+        if (titleF <= lyricsF) {
+            btn.appendChild(spacer(titleF));
+            btn.appendChild(valueEl); btn.appendChild(labelEl);
+            btn.appendChild(spacer(lyricsF - titleF));
+            if (subEl) btn.appendChild(subEl);
+            btn.appendChild(spacer(1 - lyricsF));
+        } else {
+            btn.appendChild(spacer(lyricsF));
+            if (subEl) btn.appendChild(subEl);
+            btn.appendChild(spacer(titleF - lyricsF));
+            btn.appendChild(valueEl); btn.appendChild(labelEl);
+            btn.appendChild(spacer(1 - titleF));
+        }
+    } else {
+        const v = btnData.infoVAlign || 'center';
+        btn.style.justifyContent = v === 'top' ? 'flex-start'
+            : (v === 'bottom' ? 'flex-end' : 'center');
+        btn.appendChild(valueEl);
+        btn.appendChild(labelEl);
+        if (subEl) btn.appendChild(subEl);
+    }
+
+    // プログレスバー: 外枠幅=progressWidth%（タイル幅比）、太さ=progressHeight px、
+    // その中で進捗%を描く。外観設定の変更は renderGrid 経由で即反映される。
+    if (fmt === 'progress' && disp.progress >= 0) {
+        const a = appearance();
+        const clampN = (v, min, max, def) => {
+            const n = Number(v);
+            return Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : def;
+        };
+        const track = document.createElement('div');
+        track.className = 'info-progress-track';
+        track.style.width = clampN(a.progressWidth, 30, 100, 100) + '%';
+        track.style.height = clampN(a.progressHeight, 2, 20, 4) + 'px';
+        const bar = document.createElement('div');
+        bar.className = 'info-progress';
+        bar.style.width = Math.max(0, Math.min(100, disp.progress)) + '%';
+        track.appendChild(bar);
+        btn.appendChild(track);
+    }
+}
+
+// ★ 情報更新時に画面中の情報タイルだけ再描画する
+function updateInfoTilesOnScreen() {
+    const page = currentPage();
+    if (!page) return;
+    document.querySelectorAll('.grid-btn.info-tile').forEach(btnEl => {
+        const idx = parseInt(btnEl.dataset.index, 10);
+        if (isNaN(idx)) return;
+        const btnData = page.buttons[idx];
+        if (!btnData || btnData.tileType !== 'info') return;
+        // 中身だけクリアして再描画
+        btnEl.innerHTML = '';
+        renderInfoTilePreview(btnEl, btnData);
+    });
+}
+
+function applyAppearancePreview() {
+    const a = appearance();
+    const root = document.documentElement.style;
+    root.setProperty('--accent', a.accent || '#5b8cff');
+    root.setProperty('--tile-gap', (a.tileGap ?? 10) + 'px');
+    root.setProperty('--page-padding', (a.pagePadding ?? 12) + 'px');
+    root.setProperty('--tile-radius', (a.tileRadius ?? 14) + 'px');
+    root.setProperty('--bg-blur', (a.bgBlur ?? 0) + 'px');
+    root.setProperty('--bg-dim', String((a.bgDim ?? 0) / 100));
+    root.setProperty('--bg-vignette', String((a.bgVignette ?? 0) / 100));
+    root.setProperty('--press-scale', String((a.pressScale ?? 94) / 100));
+    root.setProperty('--label-weight', String(a.labelWeight ?? 600));
+    root.setProperty('--font-stack', FONT_STACKS[a.fontFamily] || FONT_STACKS.system);
+    root.setProperty('--bg-gradient',
+        `linear-gradient(${a.bgGradientAngle ?? 135}deg, ${a.bgColor || '#0b0e14'}, ${a.bgColor2 || '#141a26'})`);
+    const grid = document.getElementById('buttonGrid');
+    if (grid) grid.className = 'grid-container press-' + (a.pressStyle || 'scale');
+    renderPageIndicator();
+}
+
+function renderPageIndicator() {
+    const el = document.getElementById('pageIndicator');
+    if (!el || !config.pages) return;
+    const a = appearance();
+    el.innerHTML = '';
+    if (a.indicator === 'none') return;
+    if (a.indicator === 'number') {
+        el.textContent = (currentPageIndex + 1) + ' / ' + config.pages.length +
+            (a.showPageName && currentPage() ? '  ' + currentPage().name : '');
+        return;
+    }
+    if (a.indicator === 'bar') {
+        const bar = document.createElement('div');
+        bar.className = 'ind-bar';
+        const fill = document.createElement('i');
+        fill.style.width = ((currentPageIndex + 1) / Math.max(1, config.pages.length) * 100) + '%';
+        bar.appendChild(fill);
+        el.appendChild(bar);
+        return;
+    }
+    config.pages.forEach((_, i) => {
+        const d = document.createElement('span');
+        d.className = 'ind-dot' + (i === currentPageIndex ? ' active' : '');
+        el.appendChild(d);
+    });
+    if (a.showPageName && currentPage()) {
+        const n = document.createElement('span');
+        n.textContent = currentPage().name || '';
+        el.appendChild(n);
+    }
+}
+
+function buttonMatchesSearch(b, q) {
+    if (!q) return true;
+    if (!b) return false;
+    const hay = [b.label, b.infoLabel, b.infoSource, b.badge,
+        b.action && b.action.type, b.longAction && b.longAction.type]
+        .filter(Boolean).join(' ').toLowerCase();
+    return hay.includes(q);
+}
+
+function renderGrid() {
+    const page = currentPage();
+    const grid = document.getElementById('buttonGrid');
+    grid.style.gridTemplateColumns = `repeat(${gridCols}, 1fr)`;
+    grid.style.gridTemplateRows = `repeat(${gridRows}, ${btnSize}px)`;
+    grid.style.alignContent = 'flex-start';
+    grid.innerHTML = '';
+    applyAppearancePreview();
+
+    const root = document.documentElement.style;
+    if (page.background) {
+        root.setProperty('--page-bg-image', `url(${page.background})`);
+        root.setProperty('--bg-size', (page.bgScale ?? 100) + '% auto');
+        root.setProperty('--bg-pos',
+            `calc(50% + ${page.bgX ?? 0}px) calc(50% + ${page.bgY ?? 0}px)`);
+    } else {
+        root.setProperty('--page-bg-image', 'none');
+        root.setProperty('--bg-size', 'cover');
+        root.setProperty('--bg-pos', 'center');
+    }
+
+    const totalCells = gridCols * gridRows;
+    while (page.buttons.length < totalCells) page.buttons.push(null);
+
+    // ★ span 配置は Android と共通仕様: row-major 走査 + occupied 管理。
+    // 被覆済みセルは描画しない。span はグリッド端で切り詰め、
+    // タイルは span 領域いっぱい（100%×100%）に描く。
+    const occupied = new Array(totalCells).fill(false);
+    for (let i = 0; i < totalCells; i++) {
+        if (occupied[i]) continue;
+        const col = i % gridCols;
+        const row = Math.floor(i / gridCols);
+        const btnData = page.buttons[i];
+        const hasBtn = !!(btnData && btnData.id);
+        const spanOf = (v, limit) => {
+            const n = Math.round(Number(v));
+            return Number.isFinite(n) ? Math.max(1, Math.min(limit, n)) : 1;
+        };
+        const sx = hasBtn ? spanOf(btnData.spanX, gridCols - col) : 1;
+        const sy = hasBtn ? spanOf(btnData.spanY, gridRows - row) : 1;
+        let coversSelected = false;
+        for (let dy = 0; dy < sy; dy++) {
+            for (let dx = 0; dx < sx; dx++) {
+                const cell = (row + dy) * gridCols + (col + dx);
+                occupied[cell] = true;
+                if (cell === selectedButtonIndex) coversSelected = true;
+            }
+        }
+        const btn = document.createElement('div');
+        btn.className = 'grid-btn';
+        btn.dataset.index = String(i);
+        btn.draggable = true;
+        btn.style.gridColumn = (col + 1) + ' / span ' + sx;
+        btn.style.gridRow = (row + 1) + ' / span ' + sy;
+        btn.style.width = '100%';
+        btn.style.height = '100%';
+        btn.style.maxWidth = 'none';
+        btn.style.maxHeight = 'none';
+        btn.style.aspectRatio = 'auto';
+        btn.style.justifySelf = 'stretch';
+        btn.style.alignSelf = 'stretch';
+
+        if (btnData && btnData.id) {
+            btn.dataset.id = btnData.id;
+
+            // ★ 情報タイルかどうか
+            if (btnData.tileType === 'info') {
+                btn.classList.add('info-tile');
+                applyButtonBgStyle(btn, btnData);
+                btn.style.justifyContent = 'center';
+                renderInfoTilePreview(btn, btnData);
+            } else {
+                // ★ 背景色を適用
+                applyButtonBgStyle(btn, btnData);
+
+                if (btnData.icon) {
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'btn-icon-wrapper';
+                    const img = document.createElement('img');
+                    img.src = btnData.icon;
+                    img.onerror = () => { img.style.display = 'none'; };
+                    const sc = (btnData.iconScale || 1.0) * ((appearance().iconScale ?? 100) / 100);
+                    if (btnData.iconTint) img.style.filter = `drop-shadow(0 0 6px ${btnData.iconTint})`;
+                    const tx = btnData.iconX || 0;
+                    const ty = btnData.iconY || 0;
+                    img.style.transform = `scale(${sc}) translate(${tx}%, ${ty}%)`;
+                    wrapper.appendChild(img);
+                    btn.appendChild(wrapper);
+                }
+                const label = document.createElement('span');
+                label.className = 'label';
+                label.textContent = btnData.label || '';
+                applyLabelStyle(label, btnData);
+                btn.appendChild(label);
+            }
+        } else {
+            btn.classList.add('empty');
+            const icon = document.createElement('div');
+            icon.className = 'empty-icon';
+            icon.textContent = '+';
+            btn.appendChild(icon);
+        }
+
+        if (btnData && btnData.badge) {
+            const badge = document.createElement('span');
+            badge.className = 'badge';
+            badge.textContent = btnData.badge;
+            btn.appendChild(badge);
+        }
+        if (searchQuery && !buttonMatchesSearch(btnData, searchQuery)) btn.classList.add('search-dim');
+        // 選択中セルが span に被覆されている場合も覆っているタイルを光らせる
+        if (i === selectedButtonIndex || coversSelected) btn.classList.add('selected');
+
+        btn.addEventListener('click', (e) => { e.stopPropagation(); selectCell(i); });
+
+        btn.addEventListener('dragstart', (e) => {
+            e.dataTransfer.setData('text/x-paadesk-src', String(i));
+            e.dataTransfer.effectAllowed = 'move';
+            btn.classList.add('dragging');
+        });
+        btn.addEventListener('dragend', () => {
+            btn.classList.remove('dragging');
+            document.querySelectorAll('.grid-btn.drag-over').forEach(el => el.classList.remove('drag-over'));
+        });
+        btn.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            if (e.dataTransfer.types.includes('Files')) e.dataTransfer.dropEffect = 'copy';
+            else e.dataTransfer.dropEffect = 'move';
+            btn.classList.add('drag-over');
+        });
+        btn.addEventListener('dragleave', () => btn.classList.remove('drag-over'));
+        btn.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            btn.classList.remove('drag-over');
+            if (e.dataTransfer.files.length > 0) {
+                const file = e.dataTransfer.files[0];
+                if (file.type.startsWith('image/')) await assignImageToCell(i, file);
+                return;
+            }
+            const srcStr = e.dataTransfer.getData('text/x-paadesk-src');
+            if (!srcStr) return;
+            const srcIndex = parseInt(srcStr, 10);
+            if (isNaN(srcIndex) || srcIndex === i) return;
+            moveTile(srcIndex, i);
+        });
+
+        grid.appendChild(btn);
+    }
+}
+
+// ★ ボタン背景色をCSSに反映
+function hexToRgba(hex, alpha) {
+    const m = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(hex || '');
+    if (!m) return hex || 'transparent';
+    const n = parseInt(m[1], 16);
+    const a = alpha !== undefined ? alpha : (m[2] ? parseInt(m[2], 16) / 255 : 1);
+    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+}
+
+function applyButtonBgStyle(el, btnData) {
+    const a = appearance();
+    const hex = btnData.bgColor || '#000000';
+    // 背景の濃さだけの透明化: bgAlpha=0% で背景（グラデ含む）が消え、
+    // 文字・アイコンと枠は残る。枠も消す場合は枠の太さ0。
+    const bgAlphaNum = Number(btnData.bgAlpha ?? 20);
+    const alpha = (Number.isFinite(bgAlphaNum)
+        ? Math.max(0, Math.min(100, bgAlphaNum)) : 20) / 100;
+    if (btnData.bgColor2) {
+        el.style.background = `linear-gradient(${btnData.gradAngle ?? 135}deg, ${hexToRgba(hex, alpha)}, ${hexToRgba(btnData.bgColor2, alpha)})`;
+    } else {
+        el.style.background = hexToRgba(hex, alpha);
+    }
+    const bwRaw = (typeof btnData.borderWidth === 'number' && btnData.borderWidth >= 0)
+        ? btnData.borderWidth : (a.tileBorderWidth ?? 1);
+    const bw = Math.max(0, bwRaw);
+    // 枠色は bgAlpha に連動させない: 個別未指定なら全体設定の枠色で残る
+    const bc = btnData.borderColor || a.tileBorderColor || '#ffffff22';
+    el.style.border = bw > 0 ? `${bw}px solid ${hexToRgba(bc)}` : '0px solid transparent';
+    // 旧既定値14のボタンは全体の角丸に従う（個別に変えたものは維持）
+    const radius = (typeof btnData.cornerRadius === 'number' && btnData.cornerRadius !== 14)
+        ? btnData.cornerRadius : (a.tileRadius ?? 14);
+    el.style.borderRadius = radius + 'px';
+    const shadow = (typeof btnData.shadow === 'number' && btnData.shadow >= 0)
+        ? btnData.shadow : (a.tileShadow ?? 0);
+    el.style.boxShadow = shadow > 0 ? `0 ${Math.round(shadow / 2)}px ${shadow}px rgba(0,0,0,.45)` : '';
+    // opacity: -1/欠落=全体(tileOpacity 0〜100) / 0=完全透明 / 1〜100=個別
+    const rawOpacity = (typeof btnData.opacity === 'number' && Number.isFinite(btnData.opacity))
+        ? Math.max(-1, Math.min(100, Math.round(btnData.opacity))) : -1;
+    const tileOpacityNum = Number(a.tileOpacity ?? 100);
+    const wholeOpacity = Number.isFinite(tileOpacityNum)
+        ? Math.max(0, Math.min(100, tileOpacityNum)) : 100;
+    const opacity = rawOpacity >= 0 ? rawOpacity : wholeOpacity;
+    el.style.opacity = String(opacity / 100);
+    el.style.justifyContent = a.labelPosition === 'top' ? 'flex-start'
+        : a.labelPosition === 'center' ? 'center' : 'flex-end';
+}
+
+function applyLabelStyle(labelEl, btnData) {
+    if (!labelEl) return;
+    const a = appearance();
+    labelEl.style.color = btnData.labelColor || btnData.textColor || '#ffffff';
+    const size = btnData.labelSize > 0 ? btnData.labelSize
+        : (btnData.labelFontSize && btnData.labelFontSize !== 10)
+            ? btnData.labelFontSize : (a.labelSize ?? 11);
+    labelEl.style.fontSize = size + 'px';
+    labelEl.style.textAlign = btnData.labelAlign || a.labelAlign || 'center';
+    if (btnData.labelVisible === false) labelEl.style.display = 'none';
+}
+
+function moveTile(from, to) {
+    const page = currentPage();
+    const max = Math.max(from, to);
+    while (page.buttons.length <= max) page.buttons.push(null);
+    const tmp = page.buttons[from];
+    page.buttons[from] = page.buttons[to];
+    page.buttons[to] = tmp;
+    if (selectedButtonIndex === from) selectedButtonIndex = to;
+    else if (selectedButtonIndex === to) selectedButtonIndex = from;
+    saveConfig();
+    renderGrid();
+    if (selectedButtonIndex >= 0) renderInspectorFor(selectedButtonIndex);
+}
+
+async function assignImageToCell(index, file) {
+    const page = currentPage();
+    const dataUrl = await fileToResizedDataUrl(file, MAX_ICON_SIZE);
+    if (!dataUrl) { alert('画像の読み込みに失敗しました'); return; }
+    let button = page.buttons[index];
+    if (!button || !button.id) {
+        button = { id: `btn_${Date.now()}_${index}`, label: '', action: {},
+                   iconScale: 1.0, iconX: 0, iconY: 0, bgColor: '#000000', bgAlpha: 20,
+                   opacity: -1 };
+        page.buttons[index] = button;
+    }
+    button.icon = dataUrl;
+    saveConfig();
+    renderGrid();
+    if (selectedButtonIndex === index) renderInspectorFor(index);
+}
+
+function selectCell(index) {
+    selectedButtonIndex = index;
+    const page = currentPage();
+    let button = page.buttons[index];
+    if (!button || !button.id) {
+        button = {
+            id: `btn_${Date.now()}_${index}`,
+            label: '', action: {},
+            iconScale: 1.0, iconX: 0, iconY: 0,
+            bgColor: '#000000', bgAlpha: 20, opacity: -1,
+            // ★ 情報タイル用
+            tileType: 'button',
+            infoSource: '',
+            infoLabel: '',
+            infoFormat: 'percent',
+            infoWebUrl: '',
+            infoFontSize: 18,
+            infoImage: '',
+        };
+        page.buttons[index] = button;
+        saveConfig();
+    }
+    renderGrid();
+    renderInspectorFor(index);
+}
+
+// ============================================================
+// インスペクタ
+// ============================================================
+function renderInspectorFor(index) {
+    const page = currentPage();
+    const button = page.buttons[index];
+    if (!button) { clearInspector(); return; }
+
+    const container = document.getElementById('inspectorContent');
+    container.innerHTML = '';
+    const template = document.getElementById('inspectorTemplate').content.cloneNode(true);
+    container.appendChild(template);
+
+    const labelInput = container.querySelector('#btnLabel');
+    const actionType = container.querySelector('#actionType');
+    const actionParams = container.querySelector('#actionParams');
+    const iconPreview = container.querySelector('#iconPreview');
+    const dropArea = container.querySelector('#iconDropArea');
+    const fileInput = container.querySelector('#iconFileInput');
+    const delBtn = container.querySelector('#deleteBtn');
+
+    const scaleRange = container.querySelector('#iconScaleRange');
+    const scaleVal = container.querySelector('#iconScaleVal');
+    const xRange = container.querySelector('#iconXRange');
+    const xVal = container.querySelector('#iconXVal');
+    const yRange = container.querySelector('#iconYRange');
+    const yVal = container.querySelector('#iconYVal');
+
+    const bgColorEl = container.querySelector('#btnBgColor');
+    const bgAlphaEl = container.querySelector('#btnBgAlpha');
+    const bgAlphaVal = container.querySelector('#btnBgAlphaVal');
+
+    // ★ タイル切替
+    const tileTypeSelect = container.querySelector('#tileTypeSelect');
+    const buttonSettings = container.querySelector('#buttonSettings');
+    const infoSettings = container.querySelector('#infoSettings');
+    const infoSourceSelect = container.querySelector('#infoSourceSelect');
+    const infoLabel = container.querySelector('#infoLabel');
+    const infoFormatSelect = container.querySelector('#infoFormatSelect');
+    const infoWebUrl = container.querySelector('#infoWebUrl');
+
+    // ★ 文字サイズ + 画像
+    const infoFontSizeRange = container.querySelector('#infoFontSizeRange');
+    const infoFontSizeVal = container.querySelector('#infoFontSizeVal');
+    const infoImageDropArea = container.querySelector('#infoImageDropArea');
+    const infoImagePreview = container.querySelector('#infoImagePreview');
+    const infoImageInput = container.querySelector('#infoImageInput');
+    const infoImageClearBtn = container.querySelector('#infoImageClearBtn');
+    // ★ v0.6 外観・長押し
+    const gradEnableEl = container.querySelector('#gradEnable');
+    const bgColor2El = container.querySelector('#btnBgColor2');
+    const textColorEl = container.querySelector('#btnTextColor');
+    const cornerRange = container.querySelector('#btnCornerRadius');
+    const cornerVal = container.querySelector('#btnCornerRadiusVal');
+    const labelFontRange = container.querySelector('#btnLabelFontSize');
+    const labelFontVal = container.querySelector('#btnLabelFontSizeVal');
+    const labelVisibleEl = container.querySelector('#btnLabelVisible');
+    const longActionType = container.querySelector('#longActionType');
+    const longActionParams = container.querySelector('#longActionParams');
+
+    tileTypeSelect.value = button.tileType || 'button';
+    infoSourceSelect.value = button.infoSource || 'cpu';
+    infoLabel.value = button.infoLabel || '';
+    infoFormatSelect.value = button.infoFormat || 'percent';
+    infoWebUrl.value = button.infoWebUrl || '';
+
+    // ★ 文字サイズ
+    infoFontSizeRange.value = button.infoFontSize || 18;
+    infoFontSizeVal.textContent = (button.infoFontSize || 18) + 'px';
+
+    // ★ 画像プレビュー
+    if (button.infoImage) {
+        infoImagePreview.src = button.infoImage;
+        infoImagePreview.style.display = 'block';
+    }
+
+    function applyTileTypeUI(type) {
+        if (type === 'info') {
+            buttonSettings.style.display = 'none';
+            infoSettings.style.display = 'block';
+        } else {
+            buttonSettings.style.display = 'block';
+            infoSettings.style.display = 'none';
+        }
+    }
+    applyTileTypeUI(button.tileType || 'button');
+
+    tileTypeSelect.addEventListener('change', () => {
+        button.tileType = tileTypeSelect.value;
+        if (button.tileType === 'info' && !button.infoSource) button.infoSource = 'cpu';
+        saveConfig();
+        renderGrid();
+        applyTileTypeUI(button.tileType);
+    });
+
+    infoSourceSelect.addEventListener('change', () => {
+        button.infoSource = infoSourceSelect.value;
+        saveConfig();
+        renderGrid();
+    });
+    infoLabel.addEventListener('input', () => {
+        button.infoLabel = infoLabel.value;
+        saveConfig();
+        renderGrid();
+    });
+    infoFormatSelect.addEventListener('change', () => {
+        button.infoFormat = infoFormatSelect.value;
+        saveConfig();
+        renderGrid();
+    });
+    infoWebUrl.addEventListener('input', () => {
+        button.infoWebUrl = infoWebUrl.value;
+        saveConfig();
+    });
+
+    // ★ 文字サイズ
+    infoFontSizeRange.addEventListener('input', () => {
+        button.infoFontSize = parseInt(infoFontSizeRange.value);
+        infoFontSizeVal.textContent = button.infoFontSize + 'px';
+        saveConfig();
+        renderGrid();
+    });
+
+    // ★ 画像アップロード
+    infoImageDropArea.addEventListener('dragover', (e) => e.preventDefault());
+    infoImageDropArea.addEventListener('drop', async (e) => {
+        e.preventDefault(); e.stopPropagation();
+        const file = e.dataTransfer.files[0];
+        if (file && file.type.startsWith('image/')) {
+            const dataUrl = await fileToResizedDataUrl(file, MAX_ICON_SIZE);
+            if (dataUrl) {
+                button.infoImage = dataUrl;
+                saveConfig();
+                renderGrid();
+                infoImagePreview.src = button.infoImage;
+                infoImagePreview.style.display = 'block';
+            }
+        }
+    });
+    infoImageDropArea.addEventListener('click', () => infoImageInput.click());
+    infoImageInput.addEventListener('change', async () => {
+        const file = infoImageInput.files[0];
+        if (file) {
+            const dataUrl = await fileToResizedDataUrl(file, MAX_ICON_SIZE);
+            if (dataUrl) {
+                button.infoImage = dataUrl;
+                saveConfig();
+                renderGrid();
+                infoImagePreview.src = button.infoImage;
+                infoImagePreview.style.display = 'block';
+            }
+        }
+    });
+    infoImageClearBtn.addEventListener('click', () => {
+        button.infoImage = '';
+        infoImagePreview.src = '';
+        infoImagePreview.style.display = 'none';
+        saveConfig();
+        renderGrid();
+    });
+
+    labelInput.value = button.label || '';
+    actionType.value = (button.action && button.action.type) || '';
+    if (button.icon) {
+        iconPreview.src = button.icon;
+        iconPreview.style.display = 'block';
+    }
+
+    scaleRange.value = Math.round((button.iconScale || 1.0) * 100);
+    scaleVal.textContent = scaleRange.value + '%';
+    xRange.value = button.iconX || 0;
+    xVal.textContent = xRange.value + '%';
+    yRange.value = button.iconY || 0;
+    yVal.textContent = yRange.value + '%';
+
+    bgColorEl.value = button.bgColor || '#000000';
+    bgAlphaEl.value = button.bgAlpha ?? 20;
+    bgAlphaVal.textContent = (button.bgAlpha ?? 20) + '%';
+
+    labelInput.addEventListener('input', (e) => {
+        button.label = e.target.value;
+        saveConfig();
+        renderGrid();
+    });
+
+    actionType.addEventListener('change', (e) => {
+        button.action = { type: e.target.value };
+        saveConfig();
+        renderActionParams(button, actionParams);
+    });
+
+    scaleRange.addEventListener('input', () => {
+        button.iconScale = parseInt(scaleRange.value) / 100;
+        scaleVal.textContent = scaleRange.value + '%';
+        saveConfig();
+        renderGrid();
+    });
+    xRange.addEventListener('input', () => {
+        button.iconX = parseInt(xRange.value);
+        xVal.textContent = xRange.value + '%';
+        saveConfig();
+        renderGrid();
+    });
+    yRange.addEventListener('input', () => {
+        button.iconY = parseInt(yRange.value);
+        yVal.textContent = yRange.value + '%';
+        saveConfig();
+        renderGrid();
+    });
+
+    // ★ 背景色
+    bgColorEl.addEventListener('input', () => {
+        button.bgColor = bgColorEl.value;
+        saveConfig();
+        renderGrid();
+    });
+    bgAlphaEl.addEventListener('input', () => {
+        button.bgAlpha = parseInt(bgAlphaEl.value);
+        bgAlphaVal.textContent = button.bgAlpha + '%';
+        saveConfig();
+        renderGrid();
+    });
+
+    dropArea.addEventListener('dragover', (e) => e.preventDefault());
+    dropArea.addEventListener('drop', async (e) => {
+        e.preventDefault(); e.stopPropagation();
+        const file = e.dataTransfer.files[0];
+        if (file && file.type.startsWith('image/')) {
+            const dataUrl = await fileToResizedDataUrl(file, MAX_ICON_SIZE);
+            if (dataUrl) {
+                button.icon = dataUrl;
+                saveConfig();
+                renderGrid();
+                iconPreview.src = button.icon;
+                iconPreview.style.display = 'block';
+            }
+        }
+    });
+    dropArea.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', async () => {
+        const file = fileInput.files[0];
+        if (file) {
+            const dataUrl = await fileToResizedDataUrl(file, MAX_ICON_SIZE);
+            if (dataUrl) {
+                button.icon = dataUrl;
+                saveConfig();
+                renderGrid();
+                iconPreview.src = button.icon;
+                iconPreview.style.display = 'block';
+            }
+        }
+    });
+
+    delBtn.addEventListener('click', () => {
+        if (!confirm('このボタンを削除しますか？')) return;
+        page.buttons[index] = null;
+        selectedButtonIndex = -1;
+        saveConfig();
+        renderGrid();
+        clearInspector();
+    });
+
+    // ★ v0.6 外観の初期値と配線
+    if (gradEnableEl && bgColor2El) {
+        gradEnableEl.checked = !!button.bgColor2;
+        bgColor2El.value = button.bgColor2 || '#333399';
+        const applyGrad = () => {
+            button.bgColor2 = gradEnableEl.checked ? bgColor2El.value : '';
+            saveConfig();
+            renderGrid();
+        };
+        gradEnableEl.addEventListener('change', applyGrad);
+        bgColor2El.addEventListener('input', applyGrad);
+    }
+    if (textColorEl) {
+        textColorEl.value = button.textColor || '#ffffff';
+        textColorEl.addEventListener('input', () => {
+            button.textColor = textColorEl.value;
+            saveConfig();
+            renderGrid();
+        });
+    }
+    if (cornerRange && cornerVal) {
+        cornerRange.value = button.cornerRadius ?? 14;
+        cornerVal.textContent = (button.cornerRadius ?? 14) + 'px';
+        cornerRange.addEventListener('input', () => {
+            button.cornerRadius = parseInt(cornerRange.value);
+            cornerVal.textContent = button.cornerRadius + 'px';
+            saveConfig();
+            renderGrid();
+        });
+    }
+    if (labelFontRange && labelFontVal) {
+        labelFontRange.value = button.labelFontSize || 10;
+        labelFontVal.textContent = (button.labelFontSize || 10) + 'px';
+        labelFontRange.addEventListener('input', () => {
+            button.labelFontSize = parseInt(labelFontRange.value);
+            labelFontVal.textContent = button.labelFontSize + 'px';
+            saveConfig();
+            renderGrid();
+        });
+    }
+    if (labelVisibleEl) {
+        labelVisibleEl.checked = button.labelVisible !== false;
+        labelVisibleEl.addEventListener('change', () => {
+            button.labelVisible = labelVisibleEl.checked;
+            saveConfig();
+            renderGrid();
+        });
+    }
+    if (longActionType && longActionParams) {
+        longActionType.value = (button.longAction && button.longAction.type) || '';
+        longActionType.addEventListener('change', () => {
+            button.longAction = { type: longActionType.value };
+            saveConfig();
+            renderActionParams(button, longActionParams, 'longAction');
+        });
+        renderActionParams(button, longActionParams, 'longAction');
+    }
+
+    // ★ v0.8 詳細フィールド（data-btn-field）
+    // 数値フィールドは整数化＋範囲クランプし、空欄/不正値は既定値
+    // （全体に従う値）へ戻す。opacity は -1=全体 / 0=完全透明 / 1〜100、
+    // borderWidth/shadow は -1=全体、labelSize は 0=全体。
+    const BTN_NUMBER_FIELDS = {
+        borderWidth:        { min: -1, max: 4,    def: -1 },
+        shadow:             { min: -1, max: 24,   def: -1 },
+        opacity:            { min: -1, max: 100,  def: -1 },
+        spanX:              { min: 1,  max: 4,    def: 1 },
+        spanY:              { min: 1,  max: 4,    def: 1 },
+        labelSize:          { min: 0,  max: 22,   def: 0 },
+        gradAngle:          { min: 0,  max: 360,  def: 135 },
+        infoApiIntervalSec: { min: 30, max: 3600, def: 60 },
+    };
+    const parseBtnNumber = (field, raw) => {
+        const spec = BTN_NUMBER_FIELDS[field] || { min: -Infinity, max: Infinity, def: 0 };
+        if (raw === '' || raw === null || raw === undefined) return spec.def;
+        const n = Number(raw);
+        if (!Number.isFinite(n)) return spec.def;
+        return Math.max(spec.min, Math.min(spec.max, Math.round(n)));
+    };
+    const refreshBtnWarnings = () => {
+        const el = container.querySelector('#btnWarnings');
+        if (!el) return;
+        const warns = validateButton(button, currentPage(), index);
+        el.textContent = warns.length ? '⚠ ' + warns.join('\n⚠ ') : '';
+    };
+    container.querySelectorAll('[data-btn-field]').forEach(input => {
+        const field = input.dataset.btnField;
+        const kind = input.dataset.kind;
+        if (kind === 'checkbox') input.checked = !!button[field];
+        else if (kind === 'number') input.value = parseBtnNumber(field, button[field]);
+        else input.value = (button[field] ?? '');
+        input.addEventListener('input', () => {
+            if (kind === 'checkbox') button[field] = input.checked;
+            // 入力中は欄の表示を書き換えない（消して打ち直せるように）。
+            // 値だけクランプ/既定値化して保存・プレビューへ反映する。
+            else if (kind === 'number') button[field] = parseBtnNumber(field, input.value);
+            else button[field] = input.value;
+            saveConfig();
+            renderGrid();
+            updateValidation();
+            refreshBtnWarnings();
+        });
+        input.addEventListener('change', () => {
+            if (kind === 'checkbox') { button[field] = input.checked; saveConfig(); renderGrid(); }
+            else if (kind === 'number') {
+                button[field] = parseBtnNumber(field, input.value);
+                input.value = button[field]; // 確定時にクランプ/既定値を表示へ反映
+                saveConfig(); renderGrid(); updateValidation(); refreshBtnWarnings();
+            }
+        });
+    });
+
+    // ★ v0.8 パレット / グラデーションプリセット
+    const paletteRow = container.querySelector('#paletteRow');
+    if (paletteRow) {
+        COLOR_PALETTE.forEach(c => {
+            const sw = document.createElement('button');
+            sw.className = 'swatch'; sw.style.background = c; sw.title = c;
+            sw.addEventListener('click', () => {
+                button.bgColor = c;
+                if ((button.bgAlpha ?? 20) < 40) button.bgAlpha = 80;
+                bgColorEl.value = c; bgAlphaEl.value = button.bgAlpha;
+                bgAlphaVal.textContent = button.bgAlpha + '%';
+                saveConfig(); renderGrid();
+            });
+            paletteRow.appendChild(sw);
+        });
+    }
+    const gradRow = container.querySelector('#gradPresetRow');
+    if (gradRow) {
+        GRAD_PRESETS.forEach(([c1, c2]) => {
+            const sw = document.createElement('button');
+            sw.className = 'swatch grad';
+            sw.style.background = `linear-gradient(135deg, ${c1}, ${c2})`;
+            sw.title = c1 + ' → ' + c2;
+            sw.addEventListener('click', () => {
+                button.bgColor = c1; button.bgColor2 = c2;
+                if ((button.bgAlpha ?? 20) < 40) button.bgAlpha = 90;
+                bgColorEl.value = c1; bgAlphaEl.value = button.bgAlpha;
+                bgAlphaVal.textContent = button.bgAlpha + '%';
+                if (gradEnableEl) gradEnableEl.checked = true;
+                if (bgColor2El) bgColor2El.value = c2;
+                saveConfig(); renderGrid();
+            });
+            gradRow.appendChild(sw);
+        });
+    }
+
+    // ★ v0.8 複製/コピー/貼り付け/テスト/警告
+    const warnEl = container.querySelector('#btnWarnings');
+    if (warnEl) {
+        const warns = validateButton(button, currentPage(), index);
+        warnEl.textContent = warns.length ? '⚠ ' + warns.join('\n⚠ ') : '';
+    }
+    const dupBtn = container.querySelector('#dupBtn');
+    if (dupBtn) dupBtn.addEventListener('click', () => duplicateSelected());
+    const copyBtn = container.querySelector('#copyBtn');
+    if (copyBtn) copyBtn.addEventListener('click', () => copySelected());
+    const pasteBtn = container.querySelector('#pasteBtn');
+    if (pasteBtn) pasteBtn.addEventListener('click', () => pasteToSelected());
+    const testBtn = container.querySelector('#testBtn');
+    if (testBtn) testBtn.addEventListener('click', async () => {
+        const out = container.querySelector('#testResult');
+        const act = button.tileType === 'info' ? null : button.action;
+        if (!act || !act.type) { if (out) out.textContent = 'アクション未設定です'; return; }
+        if (isDangerousAction(act) &&
+            !confirm('危険な操作です。本当にテスト実行しますか？')) return;
+        testBtn.disabled = true;
+        if (out) { out.textContent = '実行中…'; out.style.color = '#93a7c9'; }
+        try {
+            const r = await window.api.testAction(act);
+            if (out) {
+                out.textContent = r.ok ? '✓ 成功' + (r.state !== undefined ? ' (state=' + r.state + ')' : '')
+                    : '✗ 失敗: ' + (r.error || '不明');
+                out.style.color = r.ok ? '#39d98a' : '#ff8c8c';
+            }
+        } catch (e) {
+            if (out) { out.textContent = '✗ ' + e.message; out.style.color = '#ff8c8c'; }
+        } finally { testBtn.disabled = false; }
+    });
+
+    renderActionParams(button, actionParams);
+}
+
+function isDangerousAction(act) {
+    if (!act) return false;
+    if (act.type === 'system' &&
+        ['shutdown', 'restart', 'sleep', 'recycleEmpty'].includes(act.op)) return true;
+    if (act.type === 'window' && act.op === 'close') return true;
+    return false;
+}
+
+function validateButton(b, page, index) {
+    const warns = [];
+    if (!b) return warns;
+    // ★ span が非空の他ボタンを覆うと、そのボタンはスマホ/プレビューで
+    // 描画されない。配置は row-major + occupied（renderGrid / Android 共通）。
+    if (page && typeof index === 'number' && index >= 0) {
+        const cols = Math.max(1, Math.round(Number(page.columns)) || gridCols);
+        const rows = Math.max(1, Math.round(Number(page.rows)) || gridRows);
+        if (index < cols * rows) {
+            const col = index % cols;
+            const row = Math.floor(index / cols);
+            const rawX = Math.round(Number(b.spanX));
+            const rawY = Math.round(Number(b.spanY));
+            const sx = Number.isFinite(rawX) ? Math.max(1, Math.min(cols - col, rawX)) : 1;
+            const sy = Number.isFinite(rawY) ? Math.max(1, Math.min(rows - row, rawY)) : 1;
+            if ((Number.isFinite(rawX) && rawX > cols - col) ||
+                (Number.isFinite(rawY) && rawY > rows - row)) {
+                warns.push('タイルspanがグリッド端を超えるため切り詰められます');
+            }
+            const covered = [];
+            for (let dy = 0; dy < sy; dy++) {
+                for (let dx = 0; dx < sx; dx++) {
+                    const cell = (row + dy) * cols + (col + dx);
+                    if (cell === index) continue;
+                    const other = (page.buttons || [])[cell];
+                    if (other && other.id) {
+                        covered.push(other.label || other.infoLabel || '無題のボタン');
+                    }
+                }
+            }
+            if (covered.length) {
+                warns.push('タイルspanが他のボタン（' + covered.join('、') +
+                    '）を覆っています。覆われたボタンは表示されません');
+            }
+        }
+    }
+    if (b.tileType === 'info') {
+        const src = b.infoSource || 'cpu';
+        if (src === 'api' && !b.infoApiUrl) warns.push('API URL が未設定です');
+        if (src === 'process' && !b.infoProcessName) warns.push('監視プロセス名が未設定です');
+        if (src === 'weather') {
+            const w = config.info && config.info.weather;
+            if (!w || typeof w.lat !== 'number' || typeof w.lon !== 'number')
+                warns.push('天気の緯度・経度が未設定です（左パネル）');
+        }
+        return warns;
+    }
+    const check = (act, where) => {
+        if (!act || !act.type) { warns.push(where + 'アクション未設定'); return; }
+        const need = {
+            launch: ['path', '起動パス'], url: ['url', 'URL'], folder: ['path', 'フォルダ'],
+            http: ['url', 'URL'], command: ['command', 'コマンド'],
+            clipboard: ['text', 'テキスト'], text: ['text', 'テキスト'],
+        }[act.type];
+        if (need && !act[need[0]]) warns.push(where + need[1] + 'が未設定です');
+        if (act.type === 'keys' && !(act.keys && act.keys.length)) warns.push(where + 'キーが未設定です');
+        if (act.type === 'obs' && ['scene', 'sourceToggle'].includes(act.op) && !act.sceneName)
+            warns.push(where + 'OBSシーン名が未設定です');
+        if (act.type === 'obs' && ['toggleMute', 'setMute', 'inputVolume'].includes(act.op) && !act.inputName)
+            warns.push(where + 'OBS入力名が未設定です');
+        if (act.type === 'toggle' && !act.on && !act.off) warns.push(where + 'トグルのON/OFFが未設定です');
+    };
+    check(b.action, '');
+    if (b.longAction && b.longAction.type) check(b.longAction, '長押し: ');
+    return warns;
+}
+
+function updateValidation() {
+    const el = document.getElementById('validationInfo');
+    if (!el) return;
+    let count = 0;
+    const seen = new Set();
+    for (const page of config.pages) {
+        (page.buttons || []).forEach((b, idx) => {
+            if (!b) return;
+            if (seen.has(b.id)) count++;
+            seen.add(b.id);
+            count += validateButton(b, page, idx).length;
+        });
+    }
+    el.textContent = count > 0 ? `⚠ 設定の警告 ${count} 件` : '';
+}
+
+function duplicateSelected() {
+    const page = currentPage();
+    const src = page.buttons[selectedButtonIndex];
+    if (!src) return;
+    const total = gridCols * gridRows;
+    let target = page.buttons.findIndex((b, i) => i < total && !b);
+    if (target < 0) { alert('空きマスがありません'); return; }
+    const copy = deepClone(src);
+    copy.id = newButtonId();
+    page.buttons[target] = copy;
+    selectedButtonIndex = target;
+    saveConfig(); renderGrid(); renderInspectorFor(target); updateValidation();
+}
+
+function copySelected() {
+    const src = currentPage().buttons[selectedButtonIndex];
+    if (src) buttonClipboard = deepClone(src);
+}
+
+function pasteToSelected() {
+    if (!buttonClipboard || selectedButtonIndex < 0) return;
+    const copy = deepClone(buttonClipboard);
+    copy.id = newButtonId();
+    currentPage().buttons[selectedButtonIndex] = copy;
+    saveConfig(); renderGrid(); renderInspectorFor(selectedButtonIndex); updateValidation();
+}
+
+function renderActionParams(button, container, targetKey = 'action') {
+    container.innerHTML = '';
+    const action = button[targetKey];
+    if (!action || !action.type) return;
+    const type = action.type;
+
+    const createField = (labelText, key, inputType, value, placeholder) => {
+        const div = document.createElement('div');
+        div.className = 'form-group';
+        const label = document.createElement('label');
+        label.textContent = labelText;
+        const input = document.createElement('input');
+        input.type = inputType;
+        input.value = value || '';
+        if (placeholder) input.placeholder = placeholder;
+        input.dataset.key = key;
+        div.appendChild(label); div.appendChild(input);
+        container.appendChild(div);
+        return input;
+    };
+
+    const createTextarea = (labelText, key, value, placeholder, rows) => {
+        const div = document.createElement('div');
+        div.className = 'form-group';
+        const label = document.createElement('label');
+        label.textContent = labelText;
+        const ta = document.createElement('textarea');
+        ta.rows = rows || 3;
+        ta.value = value || '';
+        if (placeholder) ta.placeholder = placeholder;
+        ta.dataset.key = key;
+        div.appendChild(label); div.appendChild(ta);
+        container.appendChild(div);
+        return ta;
+    };
+
+    const createCheckbox = (labelText, key, value) => {
+        const div = document.createElement('div');
+        div.className = 'form-group';
+        const label = document.createElement('label');
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.checked = !!value;
+        input.dataset.key = key;
+        input.dataset.kind = 'checkbox';
+        label.appendChild(input);
+        label.appendChild(document.createTextNode(' ' + labelText));
+        div.appendChild(label);
+        container.appendChild(div);
+        return input;
+    };
+
+    const createSelect = (labelText, key, options, value) => {
+        const div = document.createElement('div');
+        div.className = 'form-group';
+        const label = document.createElement('label');
+        label.textContent = labelText;
+        const select = document.createElement('select');
+        select.dataset.key = key;
+        options.forEach(([v, l]) => {
+            const opt = document.createElement('option');
+            opt.value = v; opt.textContent = l;
+            if (v === value) opt.selected = true;
+            select.appendChild(opt);
+        });
+        div.appendChild(label); div.appendChild(select);
+        container.appendChild(div);
+        return select;
+    };
+
+    switch (type) {
+        case 'launch':
+            createField('ファイルパス', 'path', 'text', action.path || '', 'C:\\Windows\\notepad.exe');
+            createField('引数 (任意)', 'args', 'text', action.args || '', '');
+            createField('作業フォルダ cwd (任意)', 'cwd', 'text', action.cwd || '', '');
+            createCheckbox('管理者として実行', 'admin', action.admin);
+            break;
+        case 'url':
+            createField('URL', 'url', 'text', action.url || '', 'https://example.com');
+            break;
+        case 'folder':
+            createField('フォルダパス', 'path', 'text', action.path || '', 'C:\\Users\\Downloads');
+            break;
+        case 'clipboard':
+            createTextarea('コピーするテキスト', 'text', action.text || '', '');
+            createCheckbox('コピー後に貼り付け (Ctrl+V)', 'paste', action.paste);
+            break;
+        case 'window':
+            createSelect('操作（前面ウィンドウ）', 'op', [
+                ['minimize', '最小化'], ['maximize', '最大化'], ['restore', '元に戻す'],
+                ['close', '閉じる（確認対象）'], ['snapLeft', '左半分に配置'],
+                ['snapRight', '右半分に配置'], ['alwaysOnTop', '常に手前 切替'],
+            ], action.op || 'minimize');
+            break;
+        case 'system':
+            createSelect('操作', 'op', [
+                ['lock', 'ロック'], ['sleep', 'スリープ（確認対象）'],
+                ['shutdown', 'シャットダウン（確認対象）'], ['restart', '再起動（確認対象）'],
+                ['muteMic', 'マイクミュート切替'], ['brightnessUp', '明るさ +'],
+                ['brightnessDown', '明るさ −'], ['screenshot', 'スクリーンショット'],
+                ['taskManager', 'タスクマネージャー'], ['settings', 'Windows設定'],
+                ['recycleEmpty', 'ごみ箱を空にする（確認対象）'],
+            ], action.op || 'lock');
+            break;
+        case 'timer':
+            createField('分数', 'minutes', 'number', String(action.minutes ?? 5), '5');
+            createField('ラベル', 'label', 'text', action.label || '', '休憩');
+            break;
+        case 'counter':
+            createSelect('操作', 'op', [['inc', '+1'], ['reset', 'リセット']], action.op || 'inc');
+            break;
+        case 'toggle': {
+            createField('状態キー（空=ボタンID）', 'stateKey', 'text', action.stateKey || '', '');
+            const mkBranch = (labelText, key) => {
+                const div = document.createElement('div');
+                div.className = 'form-group';
+                const label = document.createElement('label');
+                label.textContent = labelText + ' アクション (JSON)';
+                const ta = document.createElement('textarea');
+                ta.rows = 3;
+                ta.value = JSON.stringify(action[key] || { type: 'keys', keys: ['ctrl', 'm'] }, null, 1);
+                const status = document.createElement('div');
+                status.style.fontSize = '11px';
+                ta.addEventListener('change', () => {
+                    try {
+                        const parsed = JSON.parse(ta.value);
+                        if (!parsed || !parsed.type) throw new Error('type が必要です');
+                        button[targetKey][key] = parsed;
+                        status.textContent = '✓ 保存しました';
+                        status.style.color = '#8f8';
+                        saveConfig();
+                    } catch (e) {
+                        status.textContent = '✗ JSONエラー: ' + e.message;
+                        status.style.color = '#f88';
+                    }
+                });
+                div.appendChild(label); div.appendChild(ta); div.appendChild(status);
+                container.appendChild(div);
+            };
+            mkBranch('ON時', 'on');
+            mkBranch('OFF時', 'off');
+            break;
+        }
+        case 'focus':
+            createField('プロセス名', 'process', 'text', action.process || '', 'chrome / Spotify / obs64');
+            createField('ウィンドウタイトルの一部', 'title', 'text', action.title || '', 'YouTube');
+            break;
+        case 'focusOrLaunch':
+            createField('プロセス名', 'process', 'text', action.process || '', 'chrome');
+            createField('ウィンドウタイトルの一部', 'title', 'text', action.title || '', '');
+            createField('起動パス（前面化できなかった時）', 'path', 'text', action.path || '', '');
+            createField('引数 (任意)', 'args', 'text', action.args || '', '');
+            createField('作業フォルダ cwd (任意)', 'cwd', 'text', action.cwd || '', '');
+            createCheckbox('管理者として実行', 'admin', action.admin);
+            break;
+        case 'volume':
+            createSelect('操作', 'mode', [
+                ['set', '指定の音量にする'], ['up', '上げる'], ['down', '下げる'],
+                ['toggleMute', 'ミュート切替'], ['mute', 'ミュート'], ['unmute', 'ミュート解除'],
+            ], action.mode || 'set');
+            createField('音量 (0-100, 指定時)', 'value', 'number', String(action.value ?? 50), '50');
+            break;
+        case 'media':
+            createSelect('操作', 'mode', [
+                ['playpause', '再生 / 一時停止'], ['next', '次の曲'], ['prev', '前の曲'], ['stop', '停止'],
+                ['shuffle', 'シャッフル切替'], ['repeat', 'リピート切替'],
+                ['seekBy', 'シーク（±秒）'], ['seekTo', 'シーク（位置 秒）'],
+                ['volumeSet', '音量を指定 (0-100)'],
+            ], action.mode || 'playpause');
+            createField('値（seekBy/seekTo=秒, volumeSet=0-100）', 'value', 'number',
+                String(action.value ?? 10), '10');
+            break;
+        case 'command':
+            createField('コマンド', 'command', 'text', action.command || '', 'start https://example.com');
+            createField('作業フォルダ cwd (任意)', 'cwd', 'text', action.cwd || '', '');
+            createField('タイムアウト秒', 'timeoutSec', 'number', String(action.timeoutSec ?? 30), '30');
+            break;
+        case 'keys': {
+            createField('キー (下のボタンでキャプチャ可)', 'keys', 'text',
+                (action.keys || []).join('+'), 'ctrl+shift+s');
+            const captureBtn = document.createElement('button');
+            captureBtn.textContent = 'キーをキャプチャ';
+            captureBtn.className = 'primary small';
+            captureBtn.style.marginTop = '6px';
+            captureBtn.addEventListener('click', () => showKeyCaptureDialog(button, targetKey));
+            container.querySelector('.form-group').appendChild(captureBtn);
+            const presetSel = document.createElement('select');
+            presetSel.style.marginTop = '6px';
+            const presets = [
+                ['', '― よく使うショートカット ―'],
+                ['ctrl+c', 'コピー (Ctrl+C)'], ['ctrl+v', '貼り付け (Ctrl+V)'],
+                ['ctrl+x', '切り取り (Ctrl+X)'], ['ctrl+z', '元に戻す (Ctrl+Z)'],
+                ['ctrl+y', 'やり直し (Ctrl+Y)'], ['ctrl+s', '保存 (Ctrl+S)'],
+                ['ctrl+a', '全選択 (Ctrl+A)'], ['ctrl+f', '検索 (Ctrl+F)'],
+                ['alt+tab', 'ウィンドウ切替 (Alt+Tab)'],
+                ['win+d', 'デスクトップ表示 (Win+D)'], ['win+e', 'エクスプローラー (Win+E)'],
+                ['win+l', 'ロック (Win+L)'], ['ctrl+shift+esc', 'タスクマネージャー'],
+                ['win+tab', 'タスクビュー (Win+Tab)'], ['win+r', 'ファイル名を指定して実行 (Win+R)'],
+                ['win+a', 'クイック設定 (Win+A)'], ['win+i', '設定を開く (Win+I)'],
+                ['win+ctrl+d', '仮想デスクトップ追加 (Win+Ctrl+D)'],
+                ['win+shift+s', 'スクリーンショット (Win+Shift+S)'],
+                ['win+ctrl+left', '仮想デスクトップ 左 (Win+Ctrl+←)'],
+                ['win+ctrl+right', '仮想デスクトップ 右 (Win+Ctrl+→)'],
+                ['alt+f4', 'アプリを閉じる (Alt+F4)'],
+                ['f5', '更新 (F5)'], ['f11', '全画面 (F11)'],
+            ];
+            presets.forEach(([v, l]) => {
+                const o = document.createElement('option');
+                o.value = v; o.textContent = l;
+                presetSel.appendChild(o);
+            });
+            presetSel.addEventListener('change', () => {
+                if (!presetSel.value) return;
+                button[targetKey] = { type: 'keys', keys: presetSel.value.split('+') };
+                saveConfig();
+                renderActionParams(button, container, targetKey);
+            });
+            container.querySelector('.form-group').appendChild(presetSel);
+            break;
+        }
+        case 'text':
+            createField('入力テキスト', 'text', 'text', action.text || '', 'こんにちは');
+            break;
+        case 'http':
+            createField('URL', 'url', 'text', action.url || '', 'https://example.com');
+            createField('メソッド', 'method', 'text', action.method || 'GET', 'GET');
+            createTextarea('Body (任意)', 'body', action.body || '', '');
+            createTextarea('ヘッダー（1行に Key: Value）', 'headers',
+                typeof action.headers === 'string' ? action.headers : '', 'Authorization: Bearer xxx');
+            createField('タイムアウト秒', 'timeoutSec', 'number', String(action.timeoutSec ?? 10), '10');
+            createField('期待ステータス（空=2xx/3xx）', 'expectStatus', 'number',
+                String(action.expectStatus ?? ''), '200');
+            break;
+        case 'obs':
+            createSelect('操作', 'op', [
+                ['scene', 'シーン切替'], ['toggleStream', '配信 開始/停止'], ['startStream', '配信 開始'], ['stopStream', '配信 停止'],
+                ['toggleRecord', '録画 開始/停止'], ['startRecord', '録画 開始'], ['stopRecord', '録画 停止'],
+                ['togglePauseRecord', '録画 一時停止/再開'], ['toggleMute', 'マイク等 ミュート切替'], ['setMute', 'ミュート指定'],
+                ['sourceToggle', 'ソース 表示/非表示'], ['saveReplay', 'リプレイバッファ保存'],
+                ['virtualCamToggle', '仮想カメラ 切替'], ['studioToggle', 'スタジオモード 切替'],
+                ['inputVolume', '入力音量 (dB)'], ['sceneCollection', 'シーンコレクション切替'],
+                ['profile', 'プロファイル切替'], ['transition', 'トランジション切替'],
+                ['method', 'メソッド直接指定'],
+            ], action.op || 'scene');
+            createField('シーン名 (シーン切替/ソース切替)', 'sceneName', 'text', action.sceneName || '', 'ゲーム画面');
+            createField('入力名 (ミュート/音量操作)', 'inputName', 'text', action.inputName || '', 'マイク');
+            createField('ソース名 (ソース切替)', 'itemName', 'text', action.itemName || '', 'Webカメラ');
+            createField('名前 (コレクション/プロファイル/トランジション)', 'name', 'text', action.name || '', '');
+            createField('音量変化 dB (inputVolume, ±)', 'deltaDb', 'number', String(action.deltaDb ?? ''), '3');
+            createField('音量指定 dB (inputVolume, 空=変化量)', 'volumeDb', 'number', String(action.volumeDb ?? ''), '-12');
+            createSelect('ミュート指定 (setMute時)', 'muted', [['true', 'ミュートする'], ['false', 'ミュート解除']], action.muted ? 'true' : 'false');
+            createField('OBSメソッド (直接指定時)', 'method', 'text', action.method || '', 'StartRecord');
+            createField('パスワード (任意)', 'password', 'text', action.password || '', '');
+            break;
+        case 'page':
+            createField('移動先ページ番号 (0始まり)', 'page', 'number', String(action.page ?? 0), '0');
+            break;
+        case 'macro': {
+            const div = document.createElement('div');
+            div.className = 'form-group';
+            const label = document.createElement('label');
+            label.textContent = 'マクロのステップ (JSON配列)';
+            const ta = document.createElement('textarea');
+            ta.rows = 8;
+            ta.style.width = '100%';
+            ta.style.fontFamily = 'monospace';
+            ta.style.fontSize = '11px';
+            ta.value = JSON.stringify(action.steps || [], null, 1);
+            const status = document.createElement('div');
+            status.style.fontSize = '11px';
+            status.style.color = '#8f8';
+            status.textContent = '例: [{"type":"delay","ms":500},{"type":"keys","keys":["ctrl","s"]},{"type":"launch","path":"..."},{"type":"volume","mode":"set","value":30},{"type":"media","mode":"playpause"},{"type":"obs","op":"toggleRecord"}]';
+            ta.addEventListener('change', () => {
+                try {
+                    const parsed = JSON.parse(ta.value);
+                    if (!Array.isArray(parsed)) throw new Error('配列ではありません');
+                    button[targetKey].steps = parsed;
+                    status.textContent = '✓ 保存しました (' + parsed.length + 'ステップ)';
+                    status.style.color = '#8f8';
+                    saveConfig();
+                } catch (e) {
+                    status.textContent = '✗ JSONエラー: ' + e.message;
+                    status.style.color = '#f88';
+                }
+            });
+            const addBtn = (labelText, stepObj) => {
+                const b = document.createElement('button');
+                b.textContent = labelText;
+                b.className = 'small';
+                b.style.margin = '4px 4px 0 0';
+                b.addEventListener('click', () => {
+                    let arr = [];
+                    try { arr = JSON.parse(ta.value); if (!Array.isArray(arr)) arr = []; } catch (e) { arr = []; }
+                    arr.push(stepObj);
+                    ta.value = JSON.stringify(arr, null, 1);
+                    ta.dispatchEvent(new Event('change'));
+                });
+                div.appendChild(b);
+            };
+            div.appendChild(label); div.appendChild(ta); div.appendChild(status);
+            container.appendChild(div);
+            addBtn('+ 待機', { type: 'delay', ms: 500 });
+            addBtn('+ キー', { type: 'keys', keys: ['ctrl', 's'] });
+            addBtn('+ 起動', { type: 'launch', path: '' });
+            addBtn('+ 音量', { type: 'volume', mode: 'set', value: 50 });
+            addBtn('+ 再生/停止', { type: 'media', mode: 'playpause' });
+            addBtn('+ OBS録画', { type: 'obs', op: 'toggleRecord' });
+            break;
+        }
+    }
+
+    container.querySelectorAll('input, select, textarea').forEach(input => {
+        if (!input.dataset.key) return;
+        const handler = (e) => {
+            const key = e.target.dataset.key;
+            let value = e.target.value;
+            if (e.target.dataset.kind === 'checkbox') value = e.target.checked;
+            else if (e.target.type === 'number') value = value === '' ? '' : parseFloat(value);
+            if (type === 'keys' && key === 'keys') value = String(value).split('+').map(s => s.trim()).filter(Boolean);
+            if (type === 'page') value = parseInt(value) || 0;
+            if (type === 'obs' && key === 'muted') value = (value === 'true');
+            button[targetKey][key] = value;
+            saveConfig();
+            updateValidation();
+        };
+        input.addEventListener('input', handler);
+        input.addEventListener('change', handler);
+    });
+}
+
+// ============================================================
+// キーキャプチャ
+// ============================================================
+function showKeyCaptureDialog(button, targetKey = 'action') {
+    const modal = document.createElement('div');
+    modal.className = 'key-capture-modal';
+    modal.innerHTML = '<div class="key-capture-box">キーを押してください...<span id="captureDisplay"></span></div>';
+    document.body.appendChild(modal);
+
+    let captured = null;
+
+    const onKeyDown = (e) => {
+        e.preventDefault(); e.stopPropagation();
+        const mods = [];
+        if (e.ctrlKey) mods.push('ctrl');
+        if (e.altKey) mods.push('alt');
+        if (e.shiftKey) mods.push('shift');
+        if (e.metaKey) mods.push('win');
+        const key = normalizeKey(e.key);
+        let display;
+        if (key === null) display = mods.join('+') + (mods.length ? '+...' : '...');
+        else { captured = [...mods, key]; display = captured.join('+'); }
+        document.getElementById('captureDisplay').textContent = display;
+    };
+
+    const onKeyUp = (e) => {
+        e.preventDefault(); e.stopPropagation();
+        if (captured && captured.length > 0) {
+            button[targetKey] = { type: 'keys', keys: captured };
+            saveConfig();
+            renderActionParams(button, document.getElementById(targetKey === 'longAction' ? 'longActionParams' : 'actionParams'), targetKey);
+            cleanup();
+        }
+    };
+
+    const cleanup = () => {
+        document.removeEventListener('keydown', onKeyDown, true);
+        document.removeEventListener('keyup', onKeyUp, true);
+        modal.remove();
+    };
+
+    document.addEventListener('keydown', onKeyDown, true);
+    document.addEventListener('keyup', onKeyUp, true);
+    setTimeout(() => { if (document.body.contains(modal)) cleanup(); }, 10000);
+}
+
+function normalizeKey(rawKey) {
+    const map = {
+        ' ': 'space', 'Space': 'space',
+        'Enter': 'enter', 'Escape': 'esc',
+        'ArrowUp': 'up', 'ArrowDown': 'down',
+        'ArrowLeft': 'left', 'ArrowRight': 'right',
+        'Backspace': 'backspace', 'Delete': 'delete',
+        'Tab': 'tab', 'Home': 'home', 'End': 'end',
+        'PageUp': 'pageup', 'PageDown': 'pagedown',
+        'Insert': 'insert', 'CapsLock': 'capslock',
+        'PrintScreen': 'printscreen', 'ScrollLock': 'scrolllock', 'Pause': 'pause',
+        'Control': null, 'Alt': null, 'Shift': null, 'Meta': null,
+    };
+    if (rawKey in map) return map[rawKey];
+    if (/^F\d{1,2}$/.test(rawKey)) return rawKey.toLowerCase();
+    if (/^[a-zA-Z0-9]$/.test(rawKey)) return rawKey.toLowerCase();
+    return rawKey;
+}
+
+function clearInspector() {
+    selectedButtonIndex = -1;
+    document.querySelectorAll('.grid-btn').forEach(b => b.classList.remove('selected'));
+    document.getElementById('inspectorContent').innerHTML =
+        '<p class="placeholder">グリッド上のボタンを選択してください。</p>';
+}
+
+// ============================================================
+// ツールバー
+// ============================================================
+function setupToolbar() {
+    document.getElementById('addPageBtn').addEventListener('click', () => {
+        config.pages.push({
+            name: `Page ${config.pages.length + 1}`,
+            columns: gridCols, rows: gridRows, btnSize: btnSize, buttons: [],
+            bgScale: 100, bgX: 0, bgY: 0,
+        });
+        currentPageIndex = config.pages.length - 1;
+        selectedButtonIndex = -1;
+        saveConfig();
+        renderPageList();
+        syncToolbarFromPage();
+        renderGrid();
+        clearInspector();
+    });
+
+    document.getElementById('gridColsRange').addEventListener('input', (e) => {
+        gridCols = parseInt(e.target.value);
+        document.getElementById('gridColsVal').textContent = gridCols + '列';
+        currentPage().columns = gridCols;
+        saveConfig();
+        renderGrid();
+    });
+    document.getElementById('gridRowsRange').addEventListener('input', (e) => {
+        gridRows = parseInt(e.target.value);
+        document.getElementById('gridRowsVal').textContent = gridRows + '行';
+        currentPage().rows = gridRows;
+        saveConfig();
+        renderGrid();
+    });
+    document.getElementById('btnSizeRange').addEventListener('input', (e) => {
+        btnSize = parseInt(e.target.value);
+        document.getElementById('btnSizeVal').textContent = btnSize + 'px';
+        currentPage().btnSize = btnSize;
+        saveConfig();
+        renderGrid();
+    });
+
+    document.getElementById('applyLayoutBtn').addEventListener('click', () => {
+        saveConfig(true);
+        const btn = document.getElementById('applyLayoutBtn');
+        const orig = btn.textContent;
+        btn.textContent = '送信しました！';
+        setTimeout(() => btn.textContent = orig, 1200);
+    });
+
+    document.getElementById('buttonGrid').addEventListener('click', (e) => {
+        if (e.target.id === 'buttonGrid') clearInspector();
+    });
+}
+
+function syncAutoStartToggleUI() {
+    const toggle = document.getElementById('autoStartToggle');
+    if (toggle && config && typeof config.autoStart === 'boolean') {
+        toggle.checked = config.autoStart;
+    }
+}
+
+async function setupAutoStartToggle() {
+    const toggle = document.getElementById('autoStartToggle');
+    try {
+        // config の設定を正とする（項目が無い旧configは従来どおりON）
+        if (config && typeof config.autoStart === 'boolean') {
+            toggle.checked = config.autoStart;
+        } else {
+            const enabled = await window.api.getAutoStart();
+            toggle.checked = !!enabled;
+        }
+    } catch (e) { toggle.checked = false; }
+    toggle.addEventListener('change', async (e) => {
+        // config にも保存する（次回起動でONに戻らないように）
+        config.autoStart = e.target.checked;
+        saveConfig();
+        await window.api.setAutoStart(e.target.checked);
+    });
+}
+
+function setupLaunchAppBtn() {
+    document.getElementById('launchAppBtn').addEventListener('click', async () => {
+        const result = await window.api.launchAndroidApp();
+        if (!result.success) alert('失敗: ' + (result.error || '不明'));
+        else alert('スマホアプリを起動しました (' + result.device + ')');
+    });
+}
+
+function setupResetBtn() {
+    document.getElementById('resetBtn').addEventListener('click', async () => {
+        await window.api.resetAll();
+    });
+}
+
+function setSaveStatus(text) {
+    const el = document.getElementById('saveStatus');
+    if (el) el.textContent = text;
+}
+
+function commitHistory() {
+    if (historyTimer) { clearTimeout(historyTimer); historyTimer = null; }
+    if (historyPending !== null) {
+        const cur = JSON.stringify(config);
+        if (historyPending !== cur) {
+            undoStack.push(historyPending);
+            if (undoStack.length > 20) undoStack.shift();
+            redoStack.length = 0;
+        }
+        historyPending = null;
+        lastSavedSnapshot = cur;
+    }
+    updateUndoButtons();
+}
+
+function updateUndoButtons() {
+    const u = document.getElementById('undoBtn');
+    const r = document.getElementById('redoBtn');
+    if (u) u.disabled = undoStack.length === 0 && historyPending === null;
+    if (r) r.disabled = redoStack.length === 0;
+}
+
+async function persistConfig() {
+    setSaveStatus('保存中…');
+    try {
+        const r = await window.api.saveConfig(config);
+        if (r && r.success === false) setSaveStatus('保存失敗: ' + (r.error || ''));
+        else {
+            const d = new Date();
+            setSaveStatus('保存済み ' + d.toTimeString().slice(0, 8) + '（スマホへ送信）');
+        }
+    } catch (e) { setSaveStatus('保存失敗: ' + e.message); }
+}
+
+// 設定変更はディスク保存を待たず layout を即送信（100msでまとめる）。
+// ディスク保存は 800ms デバウンス。force=true で両方即時。
+function saveConfig(force) {
+    if (historyPending === null) {
+        historyPending = lastSavedSnapshot;
+        historyTimer = setTimeout(commitHistory, 800);
+    }
+    updateUndoButtons();
+    if (layoutTimer) clearTimeout(layoutTimer);
+    if (saveTimer) clearTimeout(saveTimer);
+    if (force) {
+        if (window.api.sendLayout) window.api.sendLayout(config, true).catch(() => {});
+        persistConfig();
+        return Promise.resolve();
+    }
+    setSaveStatus('送信中…（保存は後追い）');
+    layoutTimer = setTimeout(() => {
+        if (window.api.sendLayout) {
+            window.api.sendLayout(config)
+                .then(() => setSaveStatus('スマホへ送信済み・保存待ち'))
+                .catch(() => {});
+        }
+    }, 100);
+    saveTimer = setTimeout(persistConfig, 800);
+    return Promise.resolve();
+}
+
+function restoreSnapshot(json) {
+    config = normalizeConfig(JSON.parse(json));
+    if (currentPageIndex >= config.pages.length) currentPageIndex = config.pages.length - 1;
+    selectedButtonIndex = -1;
+    lastSavedSnapshot = JSON.stringify(config);
+    historyPending = null;
+    renderPageList(); syncToolbarFromPage(); renderGrid(); clearInspector();
+    buildAppearanceUI(); buildGlobalSettingsUI(); updateValidation(); updateUndoButtons();
+    syncAutoStartToggleUI();
+    persistConfig();
+}
+
+function doUndo() {
+    commitHistory();
+    if (!undoStack.length) return;
+    redoStack.push(JSON.stringify(config));
+    restoreSnapshot(undoStack.pop());
+}
+
+function doRedo() {
+    if (!redoStack.length) return;
+    undoStack.push(JSON.stringify(config));
+    restoreSnapshot(redoStack.pop());
+}
+
+// ============================================================
+// v0.8 セットアップ（外観UI / 全体設定 / テンプレート / 検索 /
+// 接続状態 / import-export / ページ操作 / ショートカット）
+// ============================================================
+const APPEARANCE_FIELDS = [
+    ['accent', 'アクセント色', 'color'],
+    ['bgColor', '背景色1', 'color'],
+    ['bgColor2', '背景色2', 'color'],
+    ['bgGradientAngle', '背景グラデーション角度', 'range', 0, 360],
+    ['bgBlur', '背景ぼかし', 'range', 0, 24],
+    ['bgDim', '背景の暗さ', 'range', 0, 80],
+    ['bgVignette', 'ビネット', 'range', 0, 80],
+    ['tileGap', 'タイル間隔', 'range', 4, 28],
+    ['pagePadding', 'ページ余白', 'range', 0, 40],
+    ['tileRadius', 'タイル角丸', 'range', 0, 36],
+    ['tileBorderWidth', 'タイル枠の太さ', 'range', 0, 4],
+    ['tileBorderColor', 'タイル枠の色', 'coloralpha'],
+    ['tileShadow', 'タイル影', 'range', 0, 24],
+    ['tileOpacity', 'タイル不透明度', 'range', 0, 100],
+    ['progressHeight', 'バーの太さ', 'range', 2, 20],
+    ['progressWidth', 'バーの横幅%', 'range', 30, 100],
+    ['labelSize', 'ラベルサイズ', 'range', 9, 22],
+    ['labelWeight', 'ラベル太さ', 'select', [[400, '標準'], [600, '中太'], [800, '太字']]],
+    ['labelAlign', 'ラベル寄せ', 'select', [['center', '中央'], ['left', '左']]],
+    ['labelPosition', 'ラベル位置', 'select', [['bottom', '下'], ['center', '中央'], ['top', '上']]],
+    ['iconScale', 'アイコン倍率%', 'range', 50, 140],
+    ['pressStyle', '押下アニメ', 'select', [['scale', '縮む'], ['glow', '発光'], ['sink', '沈む'], ['none', 'なし']]],
+    ['pressScale', '押下スケール%', 'range', 88, 100],
+    ['pageTransition', 'ページ遷移', 'select', [['slide', 'スライド'], ['fade', 'フェード'], ['scale', 'スケール'], ['none', 'なし']]],
+    ['indicator', 'インジケーター', 'select', [['dots', 'ドット'], ['bar', 'バー'], ['number', '数字'], ['none', 'なし']]],
+    ['fontFamily', 'フォント', 'select', [['system', '標準'], ['rounded', '丸ゴシック'], ['mono', '等幅'], ['serif', '明朝']]],
+    ['showPageName', 'ページ名を表示', 'checkbox'],
+    ['statusStyle', '接続表示', 'select', [['dot', 'ドット'], ['pill', 'ピル'], ['none', 'なし']]],
+];
+
+function buildAppearanceUI() {
+    const row = document.getElementById('themeRow');
+    const panel = document.getElementById('appearancePanel');
+    if (!row || !panel) return;
+    row.innerHTML = '';
+    Object.entries(THEME_PRESETS).forEach(([key, preset]) => {
+        const chip = document.createElement('button');
+        chip.className = 'theme-chip' + (appearance().theme === key ? ' active' : '');
+        chip.style.background = `linear-gradient(135deg, ${preset.bgColor}, ${preset.bgColor2})`;
+        chip.style.boxShadow = `inset 0 0 0 2px ${preset.accent}55`;
+        const label = document.createElement('span');
+        label.textContent = preset.label;
+        chip.appendChild(label);
+        chip.addEventListener('click', () => {
+            if (key === 'custom') return; // カスタムは現在の設定を保持するだけ
+            config.appearance = Object.assign({}, appearance(), preset, { theme: key });
+            delete config.appearance.label;
+            saveConfig(); buildAppearanceUI(); renderGrid();
+        });
+        row.appendChild(chip);
+    });
+
+    panel.innerHTML = '';
+    for (const [key, label, kind, opt1, opt2] of APPEARANCE_FIELDS) {
+        const div = document.createElement('div');
+        div.className = 'appear-row';
+        const lab = document.createElement('label');
+        lab.textContent = label;
+        div.appendChild(lab);
+        let input;
+        if (kind === 'range') {
+            const wrap = document.createElement('div');
+            wrap.className = 'slider-row';
+            input = document.createElement('input');
+            input.type = 'range'; input.min = opt1; input.max = opt2;
+            input.value = appearance()[key];
+            const val = document.createElement('span');
+            val.className = 'val'; val.textContent = input.value;
+            input.addEventListener('input', () => {
+                config.appearance[key] = parseInt(input.value);
+                config.appearance.theme = 'custom';
+                val.textContent = input.value;
+                saveConfig(); renderGrid(); markThemeChips();
+            });
+            wrap.appendChild(input); wrap.appendChild(val);
+            div.appendChild(wrap);
+        } else if (kind === 'select') {
+            input = document.createElement('select');
+            for (const [v, l] of opt1) {
+                const o = document.createElement('option');
+                o.value = v; o.textContent = l;
+                if (String(appearance()[key]) === String(v)) o.selected = true;
+                input.appendChild(o);
+            }
+            input.addEventListener('change', () => {
+                const raw = input.value;
+                config.appearance[key] = (key === 'labelWeight') ? parseInt(raw) : raw;
+                config.appearance.theme = 'custom';
+                saveConfig(); renderGrid(); markThemeChips();
+            });
+            div.appendChild(input);
+        } else if (kind === 'checkbox') {
+            input = document.createElement('input');
+            input.type = 'checkbox';
+            input.checked = !!appearance()[key];
+            input.addEventListener('change', () => {
+                config.appearance[key] = input.checked;
+                config.appearance.theme = 'custom';
+                saveConfig(); renderGrid(); markThemeChips();
+            });
+            lab.prepend(input);
+        } else if (kind === 'coloralpha') {
+            // ★ 枠色はカラーピッカー＋濃さスライダー（保存形式は #RRGGBBAA のまま）
+            const wrap = document.createElement('div');
+            wrap.className = 'slider-row';
+            const cur = String(appearance()[key] || '#ffffff22');
+            const m = cur.match(/^#([0-9a-fA-F]{6})([0-9a-fA-F]{2})?$/);
+            const colorIn = document.createElement('input');
+            colorIn.type = 'color';
+            colorIn.value = m ? '#' + m[1] : '#ffffff';
+            const alphaIn = document.createElement('input');
+            alphaIn.type = 'range'; alphaIn.min = 0; alphaIn.max = 100;
+            alphaIn.value = m && m[2] ? Math.round(parseInt(m[2], 16) / 255 * 100) : 100;
+            const val = document.createElement('span');
+            val.className = 'val'; val.textContent = alphaIn.value + '%';
+            const apply = () => {
+                const a = Math.round(parseInt(alphaIn.value) / 100 * 255)
+                    .toString(16).padStart(2, '0');
+                config.appearance[key] = colorIn.value + a;
+                config.appearance.theme = 'custom';
+                val.textContent = alphaIn.value + '%';
+                saveConfig(); renderGrid(); markThemeChips();
+            };
+            colorIn.addEventListener('input', apply);
+            alphaIn.addEventListener('input', apply);
+            wrap.appendChild(colorIn); wrap.appendChild(alphaIn); wrap.appendChild(val);
+            div.appendChild(wrap);
+        } else {
+            input = document.createElement('input');
+            input.type = kind; // color / text
+            input.value = appearance()[key] || '';
+            input.addEventListener('input', () => {
+                config.appearance[key] = input.value;
+                config.appearance.theme = 'custom';
+                saveConfig(); renderGrid(); markThemeChips();
+            });
+            div.appendChild(input);
+        }
+        panel.appendChild(div);
+    }
+}
+
+function markThemeChips() {
+    const row = document.getElementById('themeRow');
+    if (!row) return;
+    const keys = Object.keys(THEME_PRESETS);
+    [...row.children].forEach((chip, i) => {
+        chip.classList.toggle('active', appearance().theme === keys[i]);
+    });
+}
+
+function buildGlobalSettingsUI() {
+    const panel = document.getElementById('globalSettings');
+    if (!panel) return;
+    panel.innerHTML = '';
+    const st = globalSettings();
+    const addCheck = (label, key) => {
+        const div = document.createElement('div');
+        div.className = 'appear-row';
+        const lab = document.createElement('label');
+        const input = document.createElement('input');
+        input.type = 'checkbox'; input.checked = !!st[key];
+        input.addEventListener('change', () => {
+            config.settings[key] = input.checked; saveConfig();
+        });
+        lab.appendChild(input);
+        lab.appendChild(document.createTextNode(' ' + label));
+        div.appendChild(lab); panel.appendChild(div);
+    };
+    const addSelect = (label, key, options) => {
+        const div = document.createElement('div');
+        div.className = 'appear-row';
+        const lab = document.createElement('label'); lab.textContent = label;
+        const sel = document.createElement('select');
+        options.forEach(([v, l]) => {
+            const o = document.createElement('option');
+            o.value = v; o.textContent = l;
+            if (String(st[key]) === String(v)) o.selected = true;
+            sel.appendChild(o);
+        });
+        sel.addEventListener('change', () => {
+            config.settings[key] = parseInt(sel.value); saveConfig();
+        });
+        div.appendChild(lab); div.appendChild(sel); panel.appendChild(div);
+    };
+    const addRange = (label, key, min, max) => {
+        const div = document.createElement('div');
+        div.className = 'appear-row';
+        const lab = document.createElement('label'); lab.textContent = label;
+        const wrap = document.createElement('div'); wrap.className = 'slider-row';
+        const input = document.createElement('input');
+        input.type = 'range'; input.min = min; input.max = max; input.value = st[key];
+        const val = document.createElement('span');
+        val.className = 'val'; val.textContent = input.value;
+        input.addEventListener('input', () => {
+            config.settings[key] = parseInt(input.value);
+            val.textContent = input.value; saveConfig(); renderGrid();
+        });
+        wrap.appendChild(input); wrap.appendChild(val);
+        div.appendChild(lab); div.appendChild(wrap); panel.appendChild(div);
+    };
+    addCheck('危険操作の確認ダイアログ', 'confirmDangerous');
+    addCheck('触覚フィードバック', 'haptics');
+    addCheck('アルバムアート取得', 'artworkEnabled');
+    addCheck('歌詞取得 (LRCLIB→Musixmatch→LyricFind)', 'lyricsEnabled');
+    const addSecret = (label, key) => {
+        const div = document.createElement('div'); div.className = 'appear-row';
+        const lab = document.createElement('label'); lab.textContent = label;
+        const input = document.createElement('input');
+        input.type = 'password'; input.autocomplete = 'off';
+        input.placeholder = '未入力なら使わない'; input.value = st[key] || '';
+        input.addEventListener('change', () => { config.settings[key] = input.value.trim(); saveConfig(); });
+        div.appendChild(lab); div.appendChild(input); panel.appendChild(div);
+    };
+    addSecret('Musixmatch APIキー', 'musixmatchApiKey');
+    addSecret('LyricFind Searchキー', 'lyricfindSearchKey');
+    addSecret('LyricFind Displayキー', 'lyricfindDisplayKey');
+    addRange('アートぼかし', 'artworkBlur', 0, 24);
+    addRange('アートの暗さ', 'artworkDim', 0, 80);
+    addRange('歌詞タイミング補正ms（+で早める）', 'lyricsOffsetMs', -2000, 2000);
+    addSelect('自動でホームページへ戻る', 'autoReturnPageSec',
+        [[0, 'しない'], [30, '30秒'], [60, '60秒'], [300, '5分']]);
+    const homeDiv = document.createElement('div');
+    homeDiv.className = 'appear-row';
+    const homeLab = document.createElement('label');
+    homeLab.textContent = 'ホームページ番号 (0始まり)';
+    const homeInput = document.createElement('input');
+    homeInput.type = 'number'; homeInput.min = 0; homeInput.value = st.homePage || 0;
+    homeInput.addEventListener('input', () => {
+        config.settings.homePage = Math.max(0, parseInt(homeInput.value) || 0);
+        saveConfig();
+    });
+    homeDiv.appendChild(homeLab); homeDiv.appendChild(homeInput); panel.appendChild(homeDiv);
+
+    // 天気 (Open-Meteo)
+    if (!config.info.weather) config.info.weather = { lat: null, lon: null, place: '' };
+    const w = config.info.weather;
+    const addWeather = (label, key, placeholder) => {
+        const div = document.createElement('div');
+        div.className = 'appear-row';
+        const lab = document.createElement('label'); lab.textContent = label;
+        const input = document.createElement('input');
+        input.type = 'text'; input.placeholder = placeholder;
+        input.value = (w[key] === null || w[key] === undefined) ? '' : w[key];
+        input.addEventListener('input', () => {
+            if (key === 'place') w.place = input.value;
+            else {
+                const v = parseFloat(input.value);
+                w[key] = isNaN(v) ? null : v;
+            }
+            saveConfig(); updateValidation();
+        });
+        div.appendChild(lab); div.appendChild(input); panel.appendChild(div);
+    };
+    addWeather('天気: 地名', 'place', '東京');
+    addWeather('天気: 緯度', 'lat', '35.68');
+    addWeather('天気: 経度', 'lon', '139.69');
+}
+
+const TEMPLATES = {
+    'OBS': [
+        { label: '配信開始/停止', action: { type: 'obs', op: 'toggleStream' } },
+        { label: '録画開始/停止', action: { type: 'obs', op: 'toggleRecord' } },
+        { label: 'マイクミュート', action: { type: 'obs', op: 'toggleMute', inputName: 'マイク' } },
+        { label: 'シーン切替', action: { type: 'obs', op: 'scene', sceneName: '' } },
+        { label: '仮想カメラ', action: { type: 'obs', op: 'virtualCamToggle' } },
+        { label: 'リプレイ保存', action: { type: 'obs', op: 'saveReplay' } },
+    ],
+    'メディア': [
+        { label: '再生/停止', action: { type: 'media', mode: 'playpause' } },
+        { label: '次の曲', action: { type: 'media', mode: 'next' } },
+        { label: '前の曲', action: { type: 'media', mode: 'prev' } },
+        { label: 'シャッフル', action: { type: 'media', mode: 'shuffle' } },
+        { label: 'リピート', action: { type: 'media', mode: 'repeat' } },
+        { label: '10秒戻る', action: { type: 'media', mode: 'seekBy', value: -10 } },
+        { label: '再生中', tileType: 'info', infoSource: 'media', mediaArtwork: true, mediaLyrics: true },
+        { label: '歌詞', tileType: 'info', infoSource: 'lyrics' },
+    ],
+    '音量': [
+        { label: '音量+', action: { type: 'volume', mode: 'up' } },
+        { label: '音量−', action: { type: 'volume', mode: 'down' } },
+        { label: 'ミュート', action: { type: 'volume', mode: 'toggleMute' } },
+        { label: '音量50%', action: { type: 'volume', mode: 'set', value: 50 } },
+        { label: '音量表示', tileType: 'info', infoSource: 'volume' },
+    ],
+    'Discord': [
+        { label: 'ミュート切替', action: { type: 'keys', keys: ['ctrl', 'shift', 'm'] } },
+        { label: 'スピーカー切替', action: { type: 'keys', keys: ['ctrl', 'shift', 'd'] } },
+        { label: '画面共有', action: { type: 'keys', keys: ['ctrl', 'shift', 's'] } },
+        { label: 'Discord前面', action: { type: 'focusOrLaunch', process: 'Discord', title: '', path: '' } },
+    ],
+    'Zoom': [
+        { label: 'マイク切替', action: { type: 'keys', keys: ['alt', 'a'] } },
+        { label: 'カメラ切替', action: { type: 'keys', keys: ['alt', 'v'] } },
+        { label: '画面共有', action: { type: 'keys', keys: ['alt', 's'] } },
+        { label: 'チャット', action: { type: 'keys', keys: ['alt', 'h'] } },
+    ],
+    'ブラウザ': [
+        { label: '新しいタブ', action: { type: 'keys', keys: ['ctrl', 't'] } },
+        { label: 'タブを閉じる', action: { type: 'keys', keys: ['ctrl', 'w'] } },
+        { label: 'アドレスバー', action: { type: 'keys', keys: ['ctrl', 'l'] } },
+        { label: 'YouTube', action: { type: 'url', url: 'https://www.youtube.com' } },
+        { label: 'Google', action: { type: 'url', url: 'https://www.google.com' } },
+    ],
+    'システム': [
+        { label: 'ロック', action: { type: 'system', op: 'lock' } },
+        { label: 'スクショ', action: { type: 'system', op: 'screenshot' } },
+        { label: 'タスクマネージャー', action: { type: 'system', op: 'taskManager' } },
+        { label: 'マイクミュート', action: { type: 'system', op: 'muteMic' } },
+        { label: '明るさ+', action: { type: 'system', op: 'brightnessUp' } },
+        { label: '左半分', action: { type: 'window', op: 'snapLeft' } },
+        { label: '右半分', action: { type: 'window', op: 'snapRight' } },
+        { label: '常に手前', action: { type: 'window', op: 'alwaysOnTop' } },
+    ],
+    'タイマー/カウンター': [
+        { label: '5分タイマー', action: { type: 'timer', minutes: 5, label: '5分' } },
+        { label: '25分集中', action: { type: 'timer', minutes: 25, label: '集中' } },
+        { label: 'カウンター', tileType: 'info', infoSource: 'counter' },
+        { label: 'タイマー表示', tileType: 'info', infoSource: 'timer' },
+    ],
+    '情報タイル': [
+        { label: 'CPU', tileType: 'info', infoSource: 'cpu' },
+        { label: 'メモリ', tileType: 'info', infoSource: 'mem' },
+        { label: '天気', tileType: 'info', infoSource: 'weather' },
+        { label: '時計', tileType: 'info', infoSource: 'clock' },
+        { label: '稼働時間', tileType: 'info', infoSource: 'uptime' },
+        { label: 'API値', tileType: 'info', infoSource: 'api' },
+        { label: 'プロセス', tileType: 'info', infoSource: 'process' },
+        { label: 'GPU', tileType: 'info', infoSource: 'gpu' },
+        { label: 'バッテリー', tileType: 'info', infoSource: 'battery' },
+    ],
+};
+
+function setupTemplates() {
+    const sel = document.getElementById('templateSelect');
+    if (!sel) return;
+    sel.innerHTML = '';
+    for (const [group, items] of Object.entries(TEMPLATES)) {
+        const og = document.createElement('optgroup');
+        og.label = group;
+        items.forEach((item, i) => {
+            const o = document.createElement('option');
+            o.value = group + '|' + i;
+            o.textContent = item.label;
+            og.appendChild(o);
+        });
+        sel.appendChild(og);
+    }
+    document.getElementById('addTemplateBtn').addEventListener('click', () => {
+        const [group, idx] = sel.value.split('|');
+        const item = TEMPLATES[group] && TEMPLATES[group][parseInt(idx)];
+        if (!item) return;
+        const page = currentPage();
+        const total = gridCols * gridRows;
+        while (page.buttons.length < total) page.buttons.push(null);
+        const target = page.buttons.findIndex((b, i) => i < total && !b);
+        if (target < 0) { alert('空きマスがありません'); return; }
+        const btn = Object.assign({
+            id: newButtonId(), label: item.label, action: {}, longAction: {},
+            iconScale: 1.0, iconX: 0, iconY: 0, bgColor: '#000000', bgAlpha: 40, opacity: -1,
+            tileType: 'button', infoSource: '', infoLabel: item.label,
+            infoFormat: 'percent', infoWebUrl: '', infoFontSize: 18, infoImage: '',
+        }, deepClone(item));
+        btn.id = newButtonId();
+        if (!btn.action) btn.action = {};
+        page.buttons[target] = btn;
+        selectedButtonIndex = target;
+        saveConfig(); renderGrid(); renderInspectorFor(target); updateValidation();
+    });
+}
+
+function renderConnStatus(status) {
+    const el = document.getElementById('connStatus');
+    const text = document.getElementById('connStatusText');
+    if (!el || !text || !status) return;
+    if (appearance().statusStyle === 'none') { el.style.display = 'none'; return; }
+    el.style.display = 'flex';
+    const n = status.clients || 0;
+    el.classList.toggle('on', n > 0);
+    if (n === 0) { text.textContent = 'スマホ未接続'; return; }
+    const first = (status.list || [])[0] || {};
+    const lat = first.latencyMs >= 0 ? ` · ${first.latencyMs}ms` : '';
+    const ver = first.version ? ` · v${first.version}` : '';
+    text.textContent = `接続中 ${n}台${lat}${ver} · rev${status.layoutRev ?? '-'}`;
+}
+
+function setupV08() {
+    buildAppearanceUI();
+    buildGlobalSettingsUI();
+    setupTemplates();
+    updateValidation();
+    updateUndoButtons();
+
+    document.getElementById('undoBtn').addEventListener('click', doUndo);
+    document.getElementById('redoBtn').addEventListener('click', doRedo);
+    document.getElementById('exportBtn').addEventListener('click', async () => {
+        saveConfig(true);
+        const r = await window.api.exportConfig();
+        if (r && r.success) setSaveStatus('エクスポート: ' + r.path);
+        else if (r && !r.canceled) alert('エクスポート失敗: ' + (r.error || ''));
+    });
+    document.getElementById('importBtn').addEventListener('click', async () => {
+        const r = await window.api.importConfig();
+        if (r && r.success && r.config) {
+            undoStack.push(JSON.stringify(config));
+            config = normalizeConfig(r.config);
+            currentPageIndex = 0; selectedButtonIndex = -1;
+            lastSavedSnapshot = JSON.stringify(config);
+            renderPageList(); syncToolbarFromPage(); renderGrid(); clearInspector();
+            buildAppearanceUI(); buildGlobalSettingsUI(); setupInfoPanelSettings();
+            syncAutoStartToggleUI();
+            updateValidation(); setSaveStatus('インポート完了');
+        } else if (r && !r.canceled) {
+            alert('インポート失敗: ' + (r.error || ''));
+        }
+    });
+
+    // ページ複製 / 並び替え
+    document.getElementById('dupPageBtn').addEventListener('click', () => {
+        const copy = deepClone(currentPage());
+        copy.name = (copy.name || 'Page') + ' コピー';
+        (copy.buttons || []).forEach(b => { if (b) b.id = newButtonId(); });
+        config.pages.splice(currentPageIndex + 1, 0, copy);
+        currentPageIndex++;
+        selectedButtonIndex = -1;
+        saveConfig(); renderPageList(); syncToolbarFromPage(); renderGrid(); clearInspector();
+    });
+    const movePage = (dir) => {
+        const to = currentPageIndex + dir;
+        if (to < 0 || to >= config.pages.length) return;
+        const tmp = config.pages[currentPageIndex];
+        config.pages[currentPageIndex] = config.pages[to];
+        config.pages[to] = tmp;
+        currentPageIndex = to;
+        saveConfig(); renderPageList(); renderGrid();
+    };
+    document.getElementById('pageUpBtn').addEventListener('click', () => movePage(-1));
+    document.getElementById('pageDownBtn').addEventListener('click', () => movePage(1));
+
+    // 検索
+    const searchInput = document.getElementById('btnSearch');
+    const searchInfo = document.getElementById('searchInfo');
+    searchInput.addEventListener('input', () => {
+        searchQuery = searchInput.value.trim().toLowerCase();
+        let hits = 0;
+        if (searchQuery) {
+            for (const page of config.pages)
+                for (const b of (page.buttons || []))
+                    if (buttonMatchesSearch(b, searchQuery)) hits++;
+        }
+        searchInfo.textContent = searchQuery ? `${hits} 件ヒット（Enterで移動）` : '';
+        renderGrid();
+    });
+    searchInput.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' || !searchQuery) return;
+        for (let pi = 0; pi < config.pages.length; pi++) {
+            const bi = (config.pages[pi].buttons || [])
+                .findIndex(b => buttonMatchesSearch(b, searchQuery));
+            if (bi >= 0) {
+                currentPageIndex = pi;
+                renderPageList(); syncToolbarFromPage(); renderGrid();
+                selectCell(bi);
+                return;
+            }
+        }
+    });
+
+    // 接続状態
+    if (window.api.onConnectionStatus) window.api.onConnectionStatus(renderConnStatus);
+    if (window.api.getConnectionStatus) {
+        window.api.getConnectionStatus().then(renderConnStatus).catch(() => {});
+    }
+
+    // キーボードショートカット
+    document.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) || '';
+        const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) ||
+            (e.target && e.target.isContentEditable);
+        const mod = e.ctrlKey || e.metaKey;
+        if (mod && e.key.toLowerCase() === 's') {
+            e.preventDefault(); commitHistory(); saveConfig(true); return;
+        }
+        if (typing) return;
+        if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); doUndo(); }
+        else if ((mod && e.key.toLowerCase() === 'y') ||
+                 (mod && e.shiftKey && e.key.toLowerCase() === 'z')) { e.preventDefault(); doRedo(); }
+        else if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSelected(); }
+        else if (mod && e.key.toLowerCase() === 'c') { copySelected(); }
+        else if (mod && e.key.toLowerCase() === 'v') { pasteToSelected(); }
+        else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedButtonIndex >= 0) {
+            const page = currentPage();
+            if (page.buttons[selectedButtonIndex]) {
+                page.buttons[selectedButtonIndex] = null;
+                selectedButtonIndex = -1;
+                saveConfig(); renderGrid(); clearInspector(); updateValidation();
+            }
+        }
+    });
+}
+
+init();
+</script>
+</body>
+</html>

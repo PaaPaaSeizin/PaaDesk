@@ -1,0 +1,91 @@
+{
+  "name": "paadesk",
+  "version": "2.0.0",
+  "description": "PaaDesk - Custom Stream Deck",
+  "main": "main.js",
+  "scripts": {
+    "start": "chcp 65001 > nul && electron . --dev",
+    "build": "electron-builder"
+  },
+  "author": "PaaDesk",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "dependencies": {
+    "obs-websocket-js": "^5.0.0",
+    "systeminformation": "^5.22.0"
+  },
+  "build": {
+    "appId": "com.paadesk.app",
+    "productName": "PaaDesk",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "preload-setup.js",
+      "server.js",
+      "infoProvider.js",
+      "winHelper.js",
+      "renderer/**/*",
+      "build/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "bin/adb",
+        "to": "adb",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "bin/apk",
+        "to": "apk",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "bin/touchpad",
+        "to": "touchpad",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "PaaDesk"
+    },
+    "portable": {
+      "artifactName": "PaaDesk-Portable-${version}.exe"
+    },
+    "asar": true,
+    "asarUnpack": [
+      "**/node_modules/obs-websocket-js/**",
+      "**/node_modules/systeminformation/**"
+    ]
+  }
+}

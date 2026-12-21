@@ -1,0 +1,424 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#111111">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="PaaDesk 設定"
+            android:textColor="#FFFFFF"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="24dp" />
+
+        <Switch
+            android:id="@+id/switchSleepPrevent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/sleep_prevent"
+            android:textColor="#DDDDDD"
+            android:textSize="16sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/sleep_prevent_desc"
+            android:textColor="#888888"
+            android:textSize="12sp"
+            android:layout_marginBottom="16dp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#333333"
+            android:layout_marginBottom="16dp" />
+
+        <Switch
+            android:id="@+id/switchFadeEnabled"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/fade_enabled"
+            android:textColor="#DDDDDD"
+            android:textSize="16sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/fade_enabled_desc"
+            android:textColor="#888888"
+            android:textSize="12sp"
+            android:layout_marginBottom="16dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/fade_timeout"
+            android:textColor="#DDDDDD"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/textFadeTimeoutValue"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="60 秒"
+            android:textColor="#7c9cff"
+            android:textSize="14sp" />
+
+        <SeekBar
+            android:id="@+id/seekFadeTimeout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="570"
+            android:progress="30"
+            android:layout_marginBottom="16dp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#333333"
+            android:layout_marginBottom="16dp" />
+
+        <Switch
+            android:id="@+id/switchBlackoutBrightness"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/blackout_brightness"
+            android:textColor="#DDDDDD"
+            android:textSize="16sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="真っ黒時に画面輝度を0にします"
+            android:textColor="#888888"
+            android:textSize="12sp"
+            android:layout_marginBottom="24dp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#333333"
+            android:layout_marginBottom="16dp" />
+
+        <Switch
+            android:id="@+id/switchVibrate"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="押したとき振動"
+            android:textColor="#DDDDDD"
+            android:textSize="16sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="ボタンを押したときのバイブレーション"
+            android:textColor="#888888"
+            android:textSize="12sp"
+            android:layout_marginBottom="16dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="通常時の画面の明るさ"
+            android:textColor="#DDDDDD"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/textBrightnessValue"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="70 %"
+            android:textColor="#7c9cff"
+            android:textSize="14sp" />
+
+        <SeekBar
+            android:id="@+id/seekBrightness"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="90"
+            android:progress="60"
+            android:layout_marginBottom="24dp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#333333"
+            android:layout_marginBottom="16dp" />
+
+        <Switch
+            android:id="@+id/switchDisconnectSleep"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="切断されたら画面を消す"
+            android:textColor="#DDDDDD"
+            android:textSize="16sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="PCとの接続が切れたら、下の時間のあと画面を消灯します"
+            android:textColor="#888888"
+            android:textSize="12sp"
+            android:layout_marginBottom="16dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="切断後、消灯までの時間"
+            android:textColor="#DDDDDD"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/textDisconnectSleepValue"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="15 秒"
+            android:textColor="#7c9cff"
+            android:textSize="14sp" />
+
+        <SeekBar
+            android:id="@+id/seekDisconnectSleep"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="55"
+            android:progress="10"
+            android:layout_marginBottom="16dp" />
+
+        <Switch
+            android:id="@+id/switchWakeOnConnect"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="接続されたら自動で画面点灯"
+            android:textColor="#DDDDDD"
+            android:textSize="16sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="切断スリープで消灯中に再接続されたら、自動で画面を点灯します"
+            android:textColor="#888888"
+            android:textSize="12sp"
+            android:layout_marginBottom="16dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="端末スリープの許可（デバイス管理）"
+            android:textColor="#DDDDDD"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/textAdminStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="状態：未設定"
+            android:textColor="#7c9cff"
+            android:textSize="14sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="許可すると「切断されたら画面を消す」が本物のスリープ（画面オフ＋ロック）になります。未許可の場合は真っ黒表示で代用します"
+            android:textColor="#888888"
+            android:textSize="12sp"
+            android:layout_marginBottom="8dp" />
+
+        <Button
+            android:id="@+id/btnEnableAdmin"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="端末スリープを許可する"
+            android:backgroundTint="#374151"
+            android:textColor="#FFFFFF"
+            android:layout_marginBottom="16dp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#333333"
+            android:layout_marginBottom="16dp" />
+
+        <Switch
+            android:id="@+id/switchAckFlash"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="タップ時の色フラッシュ"
+            android:textColor="#DDDDDD"
+            android:textSize="16sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="ボタンがPCに届いたら一瞬光るフィードバック（失敗時は赤）"
+            android:textColor="#888888"
+            android:textSize="12sp"
+            android:layout_marginBottom="16dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="成功時の色"
+            android:textColor="#DDDDDD"
+            android:textSize="14sp" />
+
+        <Spinner
+            android:id="@+id/spinnerAckColor"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp" />
+
+        <Switch
+            android:id="@+id/switchStatusDot"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="接続状態ドットを表示"
+            android:textColor="#DDDDDD"
+            android:textSize="16sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="画面左上に接続状態（緑=接続中 / 赤=切断）を表示します"
+            android:textColor="#888888"
+            android:textSize="12sp"
+            android:layout_marginBottom="24dp" />
+
+
+        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#333333" android:layout_marginBottom="16dp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="操作感" android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold" android:layout_marginBottom="16dp" />
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="振動の強さ" android:textColor="#DDDDDD" android:textSize="14sp" />
+        <TextView android:id="@+id/textHapticStrengthValue" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="" android:textColor="#7c9cff" android:textSize="14sp" />
+        <SeekBar android:id="@+id/seekHapticStrength" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:max="100" android:layout_marginBottom="16dp" />
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="押下アニメの強さ" android:textColor="#DDDDDD" android:textSize="14sp" />
+        <TextView android:id="@+id/textPressAnimValue" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="" android:textColor="#7c9cff" android:textSize="14sp" />
+        <SeekBar android:id="@+id/seekPressAnim" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:max="100" android:layout_marginBottom="16dp" />
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="スワイプ感度（大きいほど敏感）" android:textColor="#DDDDDD" android:textSize="14sp" />
+        <TextView android:id="@+id/textSwipeSensitivityValue" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="" android:textColor="#7c9cff" android:textSize="14sp" />
+        <SeekBar android:id="@+id/seekSwipeSensitivity" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:max="100" android:layout_marginBottom="16dp" />
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="画面向き固定" android:textColor="#DDDDDD" android:textSize="14sp" />
+        <Spinner android:id="@+id/spinnerOrientation" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp" />
+
+        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#333333" android:layout_marginBottom="16dp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="画面" android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold" android:layout_marginBottom="16dp" />
+
+        <Switch android:id="@+id/switchAutoDim" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="自動減光" android:textColor="#DDDDDD" android:textSize="16sp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="無操作でまず暗くし、その後フェードします" android:textColor="#888888" android:textSize="12sp" android:layout_marginBottom="16dp" />
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="自動減光までの時間" android:textColor="#DDDDDD" android:textSize="14sp" />
+        <TextView android:id="@+id/textAutoDimSecValue" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="" android:textColor="#7c9cff" android:textSize="14sp" />
+        <SeekBar android:id="@+id/seekAutoDimSec" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:max="570" android:layout_marginBottom="16dp" />
+
+        <Switch android:id="@+id/switchClockOverlay" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="時計オーバーレイ" android:textColor="#DDDDDD" android:textSize="16sp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="画面右下に時刻を表示します" android:textColor="#888888" android:textSize="12sp" android:layout_marginBottom="16dp" />
+
+        <Switch android:id="@+id/switchBurnIn" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="焼き付き防止の微移動" android:textColor="#DDDDDD" android:textSize="16sp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="表示位置を少しずつずらします" android:textColor="#888888" android:textSize="12sp" android:layout_marginBottom="16dp" />
+
+        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#333333" android:layout_marginBottom="16dp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="音楽・歌詞" android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold" android:layout_marginBottom="16dp" />
+
+        <Switch android:id="@+id/switchArtworkOverride" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="アートぼかし/暗さを上書き" android:textColor="#DDDDDD" android:textSize="16sp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="PC側設定よりこの端末の設定を優先します" android:textColor="#888888" android:textSize="12sp" android:layout_marginBottom="16dp" />
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="アルバムアートのぼかし" android:textColor="#DDDDDD" android:textSize="14sp" />
+        <TextView android:id="@+id/textArtworkBlurValue" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="" android:textColor="#7c9cff" android:textSize="14sp" />
+        <SeekBar android:id="@+id/seekArtworkBlur" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:max="24" android:layout_marginBottom="16dp" />
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="アルバムアートの暗さ" android:textColor="#DDDDDD" android:textSize="14sp" />
+        <TextView android:id="@+id/textArtworkDimValue" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="" android:textColor="#7c9cff" android:textSize="14sp" />
+        <SeekBar android:id="@+id/seekArtworkDim" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:max="80" android:layout_marginBottom="16dp" />
+
+        <Switch android:id="@+id/switchLyrics" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="歌詞を表示" android:textColor="#DDDDDD" android:textSize="16sp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="メディアタイルとポップアップに歌詞を出します" android:textColor="#888888" android:textSize="12sp" android:layout_marginBottom="16dp" />
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="歌詞の文字サイズ" android:textColor="#DDDDDD" android:textSize="14sp" />
+        <TextView android:id="@+id/textLyricsSizeValue" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="" android:textColor="#7c9cff" android:textSize="14sp" />
+        <SeekBar android:id="@+id/seekLyricsSize" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:max="16" android:layout_marginBottom="16dp" />
+
+        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#333333" android:layout_marginBottom="16dp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="接続・その他" android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold" android:layout_marginBottom="16dp" />
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="接続リトライ間隔（初回）" android:textColor="#DDDDDD" android:textSize="14sp" />
+        <TextView android:id="@+id/textRetryIntervalValue" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="" android:textColor="#7c9cff" android:textSize="14sp" />
+        <SeekBar android:id="@+id/seekRetryInterval" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:max="14" android:layout_marginBottom="16dp" />
+
+        <Switch android:id="@+id/switchLatency" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="接続遅延（latency）を表示" android:textColor="#DDDDDD" android:textSize="16sp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="ステータスピルに遅延msを表示します" android:textColor="#888888" android:textSize="12sp" android:layout_marginBottom="16dp" />
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="自動ホームページ復帰" android:textColor="#DDDDDD" android:textSize="14sp" />
+        <TextView android:id="@+id/textAutoHomeValue" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="" android:textColor="#7c9cff" android:textSize="14sp" />
+        <SeekBar android:id="@+id/seekAutoHome" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:max="4" android:layout_marginBottom="16dp" />
+
+        <Switch android:id="@+id/switchConfirmDangerous" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="危険操作の確認ダイアログ" android:textColor="#DDDDDD" android:textSize="16sp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="シャットダウンやウィンドウを閉じる前に確認します" android:textColor="#888888" android:textSize="12sp" android:layout_marginBottom="16dp" />
+
+        <Button
+            android:id="@+id/btnApply"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/apply"
+            android:backgroundTint="#4a6cf7"
+            android:textColor="#FFFFFF" />
+
+    </LinearLayout>
+
+</ScrollView>

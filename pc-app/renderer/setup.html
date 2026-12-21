@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>PaaDesk セットアップ</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    font-family: 'Segoe UI', 'Meiryo', sans-serif;
+    background: #1a1a1a; color: #e0e0e0;
+    height: 100vh; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    user-select: none;
+}
+.setup-container {
+    width: 100%; height: 100%;
+    padding: 32px;
+    display: flex; flex-direction: column;
+    justify-content: center;
+    text-align: center;
+}
+.logo {
+    font-size: 36px; font-weight: bold;
+    color: #7c9cff; margin-bottom: 8px;
+    letter-spacing: 2px;
+}
+.subtitle {
+    font-size: 12px; color: #666; margin-bottom: 40px;
+    letter-spacing: 3px; text-transform: uppercase;
+}
+.page { display: none; flex-direction: column; align-items: center; }
+.page.active { display: flex; }
+.page h2 {
+    font-size: 20px; font-weight: 600;
+    margin-bottom: 16px; line-height: 1.5;
+}
+.page p {
+    font-size: 14px; color: #aaa; line-height: 1.7;
+    margin-bottom: 24px; max-width: 440px;
+}
+.btn-row {
+    display: flex; gap: 12px; justify-content: center;
+    margin-top: 16px; flex-wrap: wrap;
+}
+button {
+    background: #4a6cf7; color: #fff;
+    border: none; padding: 12px 24px;
+    border-radius: 8px; cursor: pointer;
+    font-size: 14px; font-weight: 600;
+    transition: all 0.15s;
+    font-family: inherit;
+}
+button:hover { background: #5b7cff; transform: translateY(-1px); }
+button:active { transform: translateY(0); }
+button.secondary {
+    background: #333; color: #ccc;
+}
+button.secondary:hover { background: #444; }
+button.link {
+    background: transparent; color: #7c9cff;
+    padding: 8px 12px; text-decoration: underline;
+    font-weight: 500;
+}
+button.link:hover { color: #9cb6ff; background: transparent; transform: none; }
+.status-box {
+    background: #111; border: 1px solid #333;
+    border-radius: 8px; padding: 16px;
+    margin: 16px 0; min-height: 60px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; color: #aaa;
+    min-width: 320px;
+}
+.status-box .dot {
+    display: inline-block; width: 10px; height: 10px;
+    border-radius: 50%; margin-right: 8px;
+    background: #f77;
+}
+.status-box.ok .dot { background: #4f4; }
+.status-box.warn .dot { background: #fa0; }
+.status-box.ok { border-color: #4f4; color: #cfc; }
+.status-box.warn { border-color: #fa0; color: #fec; }
+.hint {
+    font-size: 12px; color: #666;
+    margin-top: 12px; line-height: 1.6;
+}
+.big-emoji { font-size: 48px; margin-bottom: 12px; }
+.fade-in { animation: fadeIn 0.3s ease-in; }
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+</style>
+</head>
+<body>
+<div class="setup-container">
+    <div class="logo">PaaDesk</div>
+    <div class="subtitle">Setup Wizard</div>
+
+    <!-- Page 1: 初回質問 -->
+    <div class="page active" id="page-question">
+        <h2>あなたはこのPCで<br>初めて PaaDesk を起動しましたか？</h2>
+        <p>初回セットアップを行います。</p>
+        <div class="btn-row">
+            <button id="btnFirstTime">初めてです</button>
+            <button id="btnNotFirstTime" class="secondary">違います</button>
+        </div>
+    </div>
+
+    <!-- Page 2a: 違います -->
+    <div class="page" id="page-reset">
+        <div class="big-emoji">🤔</div>
+        <h2>さてはリセットしましたね？</h2>
+        <p>PaaDesk との快適なデスク生活を！！</p>
+        <div class="btn-row">
+            <button id="btnResetClose">閉じる</button>
+        </div>
+    </div>
+
+    <!-- Page 2b: adb セットアップ -->
+    <div class="page" id="page-adb">
+        <h2>adb をセットアップしています…</h2>
+        <div class="status-box" id="adbStatus">
+            <span class="dot"></span>
+            <span id="adbStatusText">確認中…</span>
+        </div>
+        <div class="hint">PaaDesk に同梱されている adb の動作を確認しています</div>
+        <div class="btn-row">
+            <button id="btnAdbNext" disabled>次へ</button>
+        </div>
+    </div>
+
+    <!-- Page 3: USBデバッグ確認 -->
+    <div class="page" id="page-usbdebug">
+        <h2>スマホの「USBデバッグ」を<br>ONにしてください！</h2>
+        <p>PaaDesk は USB 経由でスマホと通信します。<br>
+           スマホ側で USB デバッグを有効にする必要があります。</p>
+        <div class="btn-row" style="flex-direction: column; align-items: center;">
+            <button class="link" id="btnHowTo">USBデバッグをオンにする方法 ↗</button>
+            <button id="btnUsbDebugYes" style="margin-top: 8px;">はい</button>
+        </div>
+    </div>
+
+    <!-- Page 4: スマホ接続待ち -->
+    <div class="page" id="page-wait">
+        <h2>スマホをUSBケーブルで<br>接続してください</h2>
+        <div class="status-box" id="deviceStatus">
+            <span class="dot"></span>
+            <span id="deviceStatusText">デバイスを待っています…</span>
+        </div>
+        <div class="hint">
+            接続時にスマホに「USBデバッグを許可しますか？」と表示されたら<br>
+            「常に許可」にチェックを入れて「OK」を押してください。
+        </div>
+    </div>
+
+    <!-- Page 5: 完了 -->
+    <div class="page" id="page-done">
+        <div class="big-emoji">🎉</div>
+        <h2>初回セットアップは完了しました！</h2>
+        <p>PaaDesk との快適なデスク生活を！！</p>
+        <div class="btn-row">
+            <button id="btnDoneClose">閉じる</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+function showPage(pageId) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    const page = $(pageId);
+    page.classList.add('active');
+    page.classList.add('fade-in');
+    setTimeout(() => page.classList.remove('fade-in'), 400);
+}
+
+// ============================================================
+// Page 1
+// ============================================================
+$('btnFirstTime').addEventListener('click', async () => {
+    showPage('page-adb');
+    await checkAdb();
+});
+
+$('btnNotFirstTime').addEventListener('click', () => {
+    showPage('page-reset');
+});
+
+// ============================================================
+// Page 2a
+// ============================================================
+$('btnResetClose').addEventListener('click', async () => {
+    await window.setupApi.skip();
+});
+
+// ============================================================
+// Page 2b: adb チェック
+// ============================================================
+async function checkAdb() {
+    const status = $('adbStatus');
+    const text = $('adbStatusText');
+    const nextBtn = $('btnAdbNext');
+
+    status.className = 'status-box';
+    text.textContent = '確認中…';
+    nextBtn.disabled = true;
+
+    const result = await window.setupApi.checkAdb();
+
+    if (result.success) {
+        status.className = 'status-box ok';
+        text.textContent = 'adb 準備OK';
+        nextBtn.disabled = false;
+    } else {
+        status.className = 'status-box warn';
+        text.textContent = 'adb の起動に失敗: ' + (result.error || '不明');
+        nextBtn.disabled = true;
+        setTimeout(checkAdb, 2000);
+    }
+}
+
+$('btnAdbNext').addEventListener('click', () => {
+    showPage('page-usbdebug');
+});
+
+// ============================================================
+// Page 3: USBデバッグ
+// ============================================================
+$('btnHowTo').addEventListener('click', () => {
+    window.setupApi.openExternal(
+        'https://www.google.com/search?q=USB%E3%83%87%E3%83%90%E3%83%83%E3%82%B0%E3%82%92%E3%82%AA%E3%83%B3%E3%81%AB%E3%81%99%E3%82%8B%E6%96%B9%E6%B3%95'
+    );
+});
+
+$('btnUsbDebugYes').addEventListener('click', () => {
+    showPage('page-wait');
+});
+
+// ============================================================
+// Page 4: デバイス待ち
+// ============================================================
+window.setupApi.onAdbStatus(({ state, device }) => {
+    const box = $('deviceStatus');
+    const text = $('deviceStatusText');
+    if (!box || !text) return;
+
+    box.className = 'status-box';
+    switch (state) {
+        case 'no-device':
+            text.textContent = 'デバイスを待っています…';
+            break;
+        case 'unauthorized':
+            box.classList.add('warn');
+            text.textContent = 'スマホで「許可」を押してください';
+            break;
+        case 'offline':
+            box.classList.add('warn');
+            text.textContent = 'デバイスがオフラインです';
+            break;
+        case 'authorized':
+            box.classList.add('ok');
+            text.textContent = '接続OK: ' + device;
+            // 少し待ってから完了画面に
+            setTimeout(() => showPage('page-done'), 800);
+            break;
+        case 'adb-error':
+            box.classList.add('warn');
+            text.textContent = 'adb エラー';
+            break;
+    }
+});
+
+// ============================================================
+// Page 5: 完了
+// ============================================================
+$('btnDoneClose').addEventListener('click', async () => {
+    await window.setupApi.complete();
+});
+</script>
+</body>
+</html>
